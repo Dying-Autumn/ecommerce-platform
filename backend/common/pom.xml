@@ -11,5 +11,13 @@
     </parent>
 
     <artifactId>common</artifactId>
-    <description>Shared response models, exceptions, and constants</description>
+    <description>Shared response models, status enums, permission model, and MQ message contracts</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>
