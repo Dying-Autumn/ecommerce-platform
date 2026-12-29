@@ -1,20 +1,47 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import LoginView from './components/LoginView.vue'
 import CustomerView from './components/CustomerView.vue'
 import StoreView from './components/StoreView.vue'
 import SupplierView from './components/SupplierView.vue'
 import DesignBlueprintView from './components/DesignBlueprintView.vue'
 import { ROLE_DESIGN_HINTS } from './data/designBlueprint'
-import { orders, toastMessage } from './data/mockStore'
-import type { RoleTab } from './types/domain'
+import { notify, toastMessage, userProfile } from './data/mockStore'
+import type { LoginRole, RoleTab } from './types/domain'
 
-const activeRole = ref<RoleTab>('customer')
+const ROLE_LABELS: Record<LoginRole, string> = {
+  customer: '用户端',
+  store: '货物商店',
+  supplier: '供应商',
+}
+
+const isAuthenticated = ref(false)
+const currentRole = ref<LoginRole>('customer')
+const currentUsername = ref('')
+const showBlueprint = ref(false)
 const showSpecStrip = ref(true)
 const backendState = ref<'checking' | 'online' | 'demo'>('checking')
 
-const pendingStoreCount = computed(() => orders.filter((o) => o.status === 'PAID').length)
-const pendingSupplierCount = computed(() => orders.filter((o) => o.status === 'SENT_TO_SUPPLIER').length)
-const currentHint = computed(() => ROLE_DESIGN_HINTS[activeRole.value])
+const activeTab = computed<RoleTab>(() => (showBlueprint.value ? 'blueprint' : currentRole.value))
+const currentHint = computed(() => ROLE_DESIGN_HINTS[activeTab.value])
+
+function handleLogin(payload: { role: LoginRole; username: string }): void {
+  currentRole.value = payload.role
+  currentUsername.value = payload.username
+  isAuthenticated.value = true
+  showBlueprint.value = false
+  if (payload.role === 'customer') {
+    userProfile.username = payload.username
+    userProfile.loggedIn = true
+  }
+  notify(`已以「${ROLE_LABELS[payload.role]}」身份登录（${payload.username}）`)
+}
+
+function handleLogout(): void {
+  isAuthenticated.value = false
+  showBlueprint.value = false
+  notify('已退出当前身份，可重新选择角色登录')
+}
 
 onMounted(async () => {
   try {
@@ -30,45 +57,42 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <LoginView
+    v-if="!isAuthenticated && !showBlueprint"
+    @login="handleLogin"
+    @open-blueprint="showBlueprint = true"
+  />
+
+  <div v-else class="app-shell">
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
           <div class="brand-mark">EC</div>
           <div>
             <div class="brand-title">松耦合电子商务平台</div>
-            <div class="brand-sub">初始前端原型与设计参考工作台</div>
+            <div class="brand-sub">
+              {{
+                isAuthenticated
+                  ? `${ROLE_LABELS[currentRole]} · ${currentUsername}`
+                  : '未登录 · 设计蓝图预览'
+              }}
+            </div>
           </div>
         </div>
 
         <nav class="role-tabs" aria-label="视图切换">
           <button
+            v-if="isAuthenticated"
             class="role-tab"
-            :class="{ active: activeRole === 'customer' }"
-            @click="activeRole = 'customer'"
+            :class="{ active: !showBlueprint }"
+            @click="showBlueprint = false"
           >
-            用户端
+            {{ ROLE_LABELS[currentRole] }}工作台
           </button>
           <button
             class="role-tab"
-            :class="{ active: activeRole === 'store' }"
-            @click="activeRole = 'store'"
-          >
-            货物商店
-            <span v-if="pendingStoreCount > 0" class="role-count">{{ pendingStoreCount }}</span>
-          </button>
-          <button
-            class="role-tab"
-            :class="{ active: activeRole === 'supplier' }"
-            @click="activeRole = 'supplier'"
-          >
-            供应商
-            <span v-if="pendingSupplierCount > 0" class="role-count">{{ pendingSupplierCount }}</span>
-          </button>
-          <button
-            class="role-tab"
-            :class="{ active: activeRole === 'blueprint' }"
-            @click="activeRole = 'blueprint'"
+            :class="{ active: showBlueprint }"
+            @click="showBlueprint = true"
           >
             设计蓝图（概要 / 详设）
           </button>
@@ -92,6 +116,12 @@ onMounted(async () => {
                   : '原型演示模式'
             }}
           </span>
+          <button v-if="isAuthenticated" class="btn btn-sm btn-danger" @click="handleLogout">
+            退出 / 切换身份
+          </button>
+          <button v-else class="btn btn-sm btn-primary" @click="showBlueprint = false">
+            返回登录
+          </button>
         </div>
       </div>
     </header>
@@ -114,19 +144,19 @@ onMounted(async () => {
     </aside>
 
     <main class="container">
-      <CustomerView v-if="activeRole === 'customer'" />
-      <StoreView v-else-if="activeRole === 'store'" />
-      <SupplierView v-else-if="activeRole === 'supplier'" />
-      <DesignBlueprintView v-else />
+      <DesignBlueprintView v-if="showBlueprint" />
+      <CustomerView v-else-if="currentRole === 'customer'" />
+      <StoreView v-else-if="currentRole === 'store'" />
+      <SupplierView v-else />
     </main>
 
     <footer class="footer">
       <div class="footer-inner">
         <span>企业级软件应用课程设计 · Java 17 + Spring Boot 3（多模块） / Vue 3 + TypeScript</span>
-        <span>当前三端共享前端响应式状态，可直接模拟下单 → 审核 → 派发 → 出库 → 派送闭环（截图前可隐藏顶部设计标注）</span>
+        <span>统一登录按角色进入对应业务端；退出后切换身份仍保留演示数据，方便闭环测试与截图</span>
       </div>
     </footer>
-
-    <div v-if="toastMessage" class="toast">{{ toastMessage }}</div>
   </div>
+
+  <div v-if="toastMessage" class="toast">{{ toastMessage }}</div>
 </template>

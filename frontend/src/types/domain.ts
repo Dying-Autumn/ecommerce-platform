@@ -1,4 +1,6 @@
-export type RoleTab = 'customer' | 'store' | 'supplier' | 'blueprint'
+export type LoginRole = 'customer' | 'store' | 'supplier'
+
+export type RoleTab = LoginRole | 'blueprint'
 
 export type OrderStatus =
   | 'CREATED'

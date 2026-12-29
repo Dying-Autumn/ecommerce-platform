@@ -275,7 +275,7 @@ function handleForgotPassword(): void {
         <div class="card-header">
           <div>
             <h2 class="card-title">我的订单与历史购物记录</h2>
-            <p class="card-desc">在「货物商店」或「供应商」标签中处理订单后，这里的状态与时间线将实时同步</p>
+            <p class="card-desc">退出后切换为「货物商店」或「供应商」身份登录处理订单，这里的状态与时间线将实时同步</p>
           </div>
         </div>
 
