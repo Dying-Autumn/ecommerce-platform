@@ -12,7 +12,6 @@ interface RoleOption {
   label: string
   desc: string
   defaultUsername: string
-  badge: string
 }
 
 const roleOptions: RoleOption[] = [
@@ -21,21 +20,18 @@ const roleOptions: RoleOption[] = [
     label: '用户端（顾客）',
     desc: '浏览查询货物、购物车、下单支付、历史记录',
     defaultUsername: 'zhangsan',
-    badge: '成员 B / C',
   },
   {
     role: 'store',
     label: '货物商店',
     desc: '订单消息处理、手工接拒单、邮件通知、销售统计',
     defaultUsername: 'store_admin',
-    badge: '成员 D',
   },
   {
     role: 'supplier',
     label: '供应商',
     desc: '接受订单、派送货物、Web 库存管理',
     defaultUsername: 'supplier_admin',
-    badge: '成员 E',
   },
 ]
 
@@ -88,7 +84,6 @@ function submitLogin(): void {
             >
               <div class="flex-between" style="width: 100%; margin-bottom: 4px;">
                 <strong style="font-size: 14px;">{{ opt.label }}</strong>
-                <span class="badge badge-neutral">{{ opt.badge }}</span>
               </div>
               <span class="small muted" style="text-align: left;">{{ opt.desc }}</span>
             </button>

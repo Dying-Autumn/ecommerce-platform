@@ -45,10 +45,6 @@ const methodTone: Record<string, string> = {
             以下结构与仓库中的 Maven 多模块、双数据源方案及前三端交互原型一一对应，可直接作为文档章节框架与截图来源。
           </p>
         </div>
-        <div class="flex-row" style="flex-wrap: wrap;">
-          <span class="badge badge-primary">附件2 · 成员 A</span>
-          <span class="badge badge-info">附件3 · 成员 C</span>
-        </div>
       </div>
     </div>
 
@@ -92,13 +88,13 @@ const methodTone: Record<string, string> = {
           <rect x="460" y="20" width="230" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="575" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">松耦合业务模块</text>
           <rect x="480" y="64" width="190" height="44" rx="8" fill="#ffffff" stroke="#fca5a5" />
-          <text x="575" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">user-service（成员 B）</text>
+          <text x="575" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">user-service</text>
           <rect x="480" y="120" width="190" height="44" rx="8" fill="#ffffff" stroke="#fca5a5" />
-          <text x="575" y="146" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">order-service（成员 C）</text>
+          <text x="575" y="146" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">order-service</text>
           <rect x="480" y="176" width="190" height="44" rx="8" fill="#ffffff" stroke="#fcd34d" />
-          <text x="575" y="202" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">store-service（成员 D）</text>
+          <text x="575" y="202" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">store-service</text>
           <rect x="480" y="232" width="190" height="44" rx="8" fill="#ffffff" stroke="#6ee7b7" />
-          <text x="575" y="258" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">supplier-service（成员 E）</text>
+          <text x="575" y="258" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">supplier-service</text>
 
           <!-- 基础设施与外部系统 -->
           <rect x="740" y="20" width="220" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
@@ -250,7 +246,7 @@ const methodTone: Record<string, string> = {
           <thead>
             <tr>
               <th>编号</th>
-              <th>模块 / 负责人</th>
+              <th>所属模块</th>
               <th>方法</th>
               <th>路径</th>
               <th>职责说明</th>
@@ -262,7 +258,6 @@ const methodTone: Record<string, string> = {
               <td class="mono small">{{ api.id }}</td>
               <td>
                 <div class="mono small">{{ api.module }}</div>
-                <div class="small muted">{{ api.owner }}</div>
               </td>
               <td><span class="badge mono" :class="methodTone[api.method]">{{ api.method }}</span></td>
               <td class="mono small">{{ api.path }}</td>

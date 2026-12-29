@@ -133,8 +133,6 @@ onMounted(async () => {
           <span class="spec-tag">对应模块</span>
           <code class="mono">{{ currentHint.module }}</code>
           <span class="muted">|</span>
-          <span>{{ currentHint.owner }}</span>
-          <span class="muted">|</span>
           <span>{{ currentHint.dataSources }}</span>
         </div>
         <div class="small" style="color: #991b1b;">

@@ -2,32 +2,28 @@ import type { ApiContract, RoleTab, StateTransitionMeta, TableSchemaDraft } from
 
 export const ROLE_DESIGN_HINTS: Record<
   RoleTab,
-  { module: string; owner: string; dataSources: string; keyApis: string[]; docFocus: string }
+  { module: string; dataSources: string; keyApis: string[]; docFocus: string }
 > = {
   customer: {
     module: 'backend/user-service & order-service',
-    owner: '成员 B（用户端）/ 成员 C（订单与支付）',
     dataSources: 'DS1: ecommerce_biz_db（读商品镜像/写用户/购物车/订单）',
     keyApis: ['POST /api/auth/login', 'GET /api/goods', 'POST /api/cart/items', 'POST /api/orders', 'POST /api/payments/credit-card'],
     docFocus: '概要设计写模块边界与鉴权；详设补充账号加密、购物车幂等、支付脱敏与查询排序算法。',
   },
   store: {
     module: 'backend/store-service',
-    owner: '成员 D（货物商店）',
     dataSources: 'DS1: ecommerce_biz_db（订单审核/邮件日志/销售聚合）',
     keyApis: ['GET /api/store/orders', 'POST /api/store/orders/{id}/accept', 'POST /api/store/orders/{id}/reject', 'POST /api/store/orders/{id}/dispatch-supplier', 'GET /api/store/stats/sales'],
     docFocus: '概要设计画消息队列与邮件服务解耦；详设写人工接拒单状态校验、SMTP 重试与统计聚合策略。',
   },
   supplier: {
     module: 'backend/supplier-service',
-    owner: '成员 E（供应商与库存）',
     dataSources: 'DS2: inventory_db（独立库存数据源）',
     keyApis: ['GET /api/supplier/orders', 'POST /api/supplier/orders/{id}/accept', 'POST /api/supplier/orders/{id}/deliver', 'GET /api/supplier/inventory', 'PUT /api/supplier/inventory/{sku}'],
     docFocus: '概要设计强调双数据源隔离；详设补充乐观锁/悲观锁防超卖比对及出库流水审计。',
   },
   blueprint: {
     module: 'backend/app + common + 全模块汇总',
-    owner: '成员 A（附件2）/ 成员 C（附件3）',
     dataSources: 'DS1: ecommerce_biz_db + DS2: inventory_db + EIS 模拟接口',
     keyApis: ['GET /api/health', 'REST 接口契约汇总', 'RabbitMQ 订单消息契约'],
     docFocus: '直接作为附件2（概要设计说明书）与附件3（系统详细设计）的结构草稿与图表蓝图。',
@@ -113,7 +109,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-01',
     module: 'user-service',
-    owner: '成员 B',
     method: 'POST',
     path: '/api/auth/register',
     summary: '用户注册（密码 BCrypt 哈希存储）',
@@ -125,7 +120,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-02',
     module: 'user-service',
-    owner: '成员 B',
     method: 'POST',
     path: '/api/auth/login',
     summary: '用户登录与令牌签发',
@@ -137,7 +131,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-03',
     module: 'user-service',
-    owner: '成员 B',
     method: 'POST',
     path: '/api/auth/forgot-password',
     summary: '忘记密码（发送一次性重置验证码）',
@@ -149,7 +142,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-04',
     module: 'user-service',
-    owner: '成员 B',
     method: 'GET',
     path: '/api/goods?keyword=&category=&sort=',
     summary: '货物多条件查询与排序',
@@ -161,7 +153,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-05',
     module: 'user-service',
-    owner: '成员 B',
     method: 'POST',
     path: '/api/cart/items',
     summary: '加入/更新购物车商品数量',
@@ -173,7 +164,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-06',
     module: 'order-service',
-    owner: '成员 C',
     method: 'POST',
     path: '/api/orders',
     summary: '提交订单（含幂等防重 Token）',
@@ -185,7 +175,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-07',
     module: 'order-service',
-    owner: '成员 C',
     method: 'POST',
     path: '/api/payments/credit-card',
     summary: '信用卡支付模拟（脱敏落库，仅存后 4 位）',
@@ -197,7 +186,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-08',
     module: 'store-service',
-    owner: '成员 D',
     method: 'POST',
     path: '/api/store/orders/{orderId}/accept',
     summary: '商店手工接受订单并邮件通知客户',
@@ -209,7 +197,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-09',
     module: 'store-service',
-    owner: '成员 D',
     method: 'POST',
     path: '/api/store/orders/{orderId}/reject',
     summary: '商店手工拒绝订单并邮件通知原因',
@@ -221,7 +208,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-10',
     module: 'store-service',
-    owner: '成员 D',
     method: 'POST',
     path: '/api/store/orders/{orderId}/dispatch-supplier',
     summary: '发订单给供应商履约',
@@ -233,7 +219,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-11',
     module: 'store-service',
-    owner: '成员 D',
     method: 'GET',
     path: '/api/store/stats/sales?range=7d',
     summary: '销售统计（营收/订单数/品类分布）',
@@ -245,7 +230,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-12',
     module: 'supplier-service',
-    owner: '成员 E',
     method: 'POST',
     path: '/api/supplier/orders/{orderId}/accept',
     summary: '供应商接受订单并原子扣减库存',
@@ -257,7 +241,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-13',
     module: 'supplier-service',
-    owner: '成员 E',
     method: 'POST',
     path: '/api/supplier/orders/{orderId}/deliver',
     summary: '派送货物给用户并记录运单号',
@@ -269,7 +252,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-14',
     module: 'supplier-service',
-    owner: '成员 E',
     method: 'PUT',
     path: '/api/supplier/inventory/{sku}',
     summary: '基于 Web 的库存维护（补货/盘点）',
@@ -281,7 +263,6 @@ export const API_CONTRACTS: ApiContract[] = [
   {
     id: 'API-15',
     module: 'app',
-    owner: '成员 A',
     method: 'GET',
     path: '/api/health',
     summary: '服务健康检查（已实现并接入单元测试）',
@@ -377,7 +358,7 @@ export const DESIGN_PATTERNS = [
   {
     pattern: 'Layered + Modular Monolith（分层与松耦合多模块）',
     location: 'backend 6 模块结构',
-    purpose: '隔离 user / order / store / supplier 职责，便于 5 人并行开发与后续拆分微服务。',
+    purpose: '隔离 user / order / store / supplier 职责，便于并行开发与后续拆分微服务。',
   },
   {
     pattern: 'Adapter（适配器模式）',

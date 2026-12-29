@@ -101,7 +101,6 @@ export interface InventoryLog {
 export interface ApiContract {
   id: string
   module: 'user-service' | 'order-service' | 'store-service' | 'supplier-service' | 'app'
-  owner: string
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   summary: string
