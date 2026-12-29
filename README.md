@@ -40,18 +40,28 @@ npm run build
 - **供应商**：接受订单并扣减库存（DS2）、派送货物、基于 Web 的库存管理与审计流水
 - **设计蓝图（概要 / 详设）**：松耦合架构图、可交互 8 态订单状态机、双数据源表结构草案、API 契约表、设计模式、算法比对与安全合规检查点（顶部支持一键「隐藏设计标注」方便截图）
 
+## 数据库与 Flyway 迁移注意事项
+
+后端当前已接入单数据源 **MySQL 8.0** 与 **Flyway**（应用启动时自动执行 SQL 迁移），默认数据库连接通过环境变量配置（勿将真实密码提交到 Git）：
+
+| 环境变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `DB_HOST` | `127.0.0.1` | MySQL 主机地址 |
+| `DB_PORT` | `3306` | MySQL 端口 |
+| `DB_NAME` | `ecommerce_biz_db` | 数据库名 |
+| `DB_USER` | `ecommerce` | 数据库用户名 |
+| `DB_PASS` | （空） | 数据库密码 |
+| `FLYWAY_ENABLED` | `true` | 是否在启动时执行 Flyway 迁移 |
+
+迁移脚本存放于 `backend/app/src/main/resources/db/migration/`（当前已包含 `V1__init_schema.sql`）。协作开发时请遵守以下规则：
+
+1. **新增版本而非改动旧文件**：每次变更表结构（建表、加字段、改索引等），必须在上述目录新建递增版本的脚本，命名格式为 `V<版本号>__<英文描述>.sql`（注意版本号后是**双下划线** `__`），例如 `V2__add_user_avatar.sql`。
+2. **严禁修改已执行过的迁移脚本**：如 `V1__init_schema.sql` 已经在线上或共享库执行过，不要再编辑或删除它，否则 Flyway 的 `checksum` 校验会失败并导致后端启动报错。
+3. **自动部署与自动迁移**：代码推送到 `main` 分支后，服务器会每 2 分钟自动检测变更；若 `backend/` 有改动，会自动编译、重启服务并触发 Flyway 执行新增迁移（启动健康检查失败会自动回滚上一版本 JAR）。
+4. **CI 测试兼容性**：GitHub Actions 环境默认不启动 MySQL；新增单元测试时请使用 Mock（如 `@WebMvcTest`）或独立测试配置关闭 Flyway，避免 CI 失败。
+
 ## GitHub Actions
 
 仓库已配置两条独立 CI 工作流（仅在对应目录变更或手动触发时运行）：
 - **Backend CI**（`.github/workflows/backend-ci.yml`）：JDK 17 + `mvn -B verify`
 - **Frontend CI**（`.github/workflows/frontend-ci.yml`）：Node.js + `npm ci` + `npm run type-check` + `npm run build`
-
-## 关联并推送到 GitHub 远程仓库
-
-1. 在 GitHub 上新建一个空仓库（不要勾选 README / .gitignore）。
-2. 在本目录执行：
-   ```bash
-   git remote add origin https://github.com/<你的用户名>/<仓库名>.git
-   git push -u origin main
-   ```
-3. 推送后进入仓库的 **Actions** 页面即可查看自动运行的 Backend CI 和 Frontend CI。
