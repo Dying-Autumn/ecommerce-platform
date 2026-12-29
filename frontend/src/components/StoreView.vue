@@ -167,7 +167,7 @@ function confirmReject(): void {
             </div>
             <div style="height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden;">
               <div
-                style="height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1d4ed8, #0ea5e9); transition: width 0.25s ease;"
+                style="height: 100%; border-radius: 999px; background: linear-gradient(90deg, #e1251b, #f97316); transition: width 0.25s ease;"
                 :style="{ width: `${row.pct}%` }"
               ></div>
             </div>

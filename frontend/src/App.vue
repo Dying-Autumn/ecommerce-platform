@@ -107,7 +107,7 @@ onMounted(async () => {
           <span class="muted">|</span>
           <span>{{ currentHint.dataSources }}</span>
         </div>
-        <div class="small" style="color: #1e40af;">
+        <div class="small" style="color: #991b1b;">
           文档提示：{{ currentHint.docFocus }}
         </div>
       </div>

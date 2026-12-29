@@ -35,7 +35,7 @@ const methodTone: Record<string, string> = {
 <template>
   <section class="stack">
     <!-- 顶部说明 -->
-    <div class="card" style="background: linear-gradient(135deg, #f8fbff, #ffffff);">
+    <div class="card" style="background: linear-gradient(135deg, #fff7f6, #ffffff);">
       <div class="flex-between" style="flex-wrap: wrap;">
         <div>
           <h2 class="card-title" style="font-size: 18px;">
@@ -72,16 +72,16 @@ const methodTone: Record<string, string> = {
           <!-- 表现层 -->
           <rect x="20" y="20" width="190" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="115" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">表现层（Vue 3 + TS）</text>
-          <rect x="38" y="68" width="154" height="48" rx="8" fill="#eff6ff" stroke="#93c5fd" />
-          <text x="115" y="96" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1d4ed8">用户端（顾客）</text>
+          <rect x="38" y="68" width="154" height="48" rx="8" fill="#fff1f0" stroke="#fca5a5" />
+          <text x="115" y="96" text-anchor="middle" font-size="12.5" font-weight="600" fill="#c81e16">用户端（顾客）</text>
           <rect x="38" y="132" width="154" height="48" rx="8" fill="#fffbeb" stroke="#fcd34d" />
           <text x="115" y="160" text-anchor="middle" font-size="12.5" font-weight="600" fill="#b45309">货物商店后台</text>
           <rect x="38" y="196" width="154" height="48" rx="8" fill="#ecfdf5" stroke="#6ee7b7" />
           <text x="115" y="224" text-anchor="middle" font-size="12.5" font-weight="600" fill="#047857">供应商库存端</text>
 
           <!-- 接入/聚合层 -->
-          <rect x="260" y="68" width="150" height="176" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
-          <text x="335" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">backend/app</text>
+          <rect x="260" y="68" width="150" height="176" rx="10" fill="#ffffff" stroke="#e1251b" stroke-width="1.5" />
+          <text x="335" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="#e1251b">backend/app</text>
           <text x="335" y="124" text-anchor="middle" font-size="11.5" fill="#475569">REST 入口 / 鉴权</text>
           <text x="335" y="144" text-anchor="middle" font-size="11.5" fill="#475569">双数据源配置</text>
           <text x="335" y="164" text-anchor="middle" font-size="11.5" fill="#475569">全局异常 / 健康检查</text>
@@ -91,9 +91,9 @@ const methodTone: Record<string, string> = {
           <!-- 业务模块层 -->
           <rect x="460" y="20" width="230" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="575" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">松耦合业务模块</text>
-          <rect x="480" y="64" width="190" height="44" rx="8" fill="#ffffff" stroke="#93c5fd" />
+          <rect x="480" y="64" width="190" height="44" rx="8" fill="#ffffff" stroke="#fca5a5" />
           <text x="575" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">user-service（成员 B）</text>
-          <rect x="480" y="120" width="190" height="44" rx="8" fill="#ffffff" stroke="#93c5fd" />
+          <rect x="480" y="120" width="190" height="44" rx="8" fill="#ffffff" stroke="#fca5a5" />
           <text x="575" y="146" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">order-service（成员 C）</text>
           <rect x="480" y="176" width="190" height="44" rx="8" fill="#ffffff" stroke="#fcd34d" />
           <text x="575" y="202" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">store-service（成员 D）</text>
@@ -103,8 +103,8 @@ const methodTone: Record<string, string> = {
           <!-- 基础设施与外部系统 -->
           <rect x="740" y="20" width="220" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="850" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">数据源与外部集成</text>
-          <rect x="760" y="64" width="180" height="44" rx="8" fill="#eff6ff" stroke="#60a5fa" />
-          <text x="850" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">DS1: ecommerce_biz_db</text>
+          <rect x="760" y="64" width="180" height="44" rx="8" fill="#fff1f0" stroke="#f87171" />
+          <text x="850" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#b91c1c">DS1: ecommerce_biz_db</text>
           <rect x="760" y="120" width="180" height="44" rx="8" fill="#ecfdf5" stroke="#34d399" />
           <text x="850" y="146" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">DS2: inventory_db</text>
           <rect x="760" y="176" width="180" height="44" rx="8" fill="#fffbeb" stroke="#fbbf24" />
@@ -148,7 +148,7 @@ const methodTone: Record<string, string> = {
 
       <div
         class="card"
-        style="margin-top: 14px; background: var(--surface-subtle); border-color: #dbeafe; box-shadow: none;"
+        style="margin-top: 14px; background: var(--surface-subtle); border-color: #fecaca; box-shadow: none;"
       >
         <div class="grid-3">
           <div>
