@@ -67,7 +67,7 @@ function submitLogin(): void {
       <div class="login-brand">
         <div class="brand-mark" style="width: 42px; height: 42px; font-size: 16px;">EC</div>
         <div>
-          <h1 style="margin: 0; font-size: 20px;">松耦合电子商务平台</h1>
+          <h1 style="margin: 0; font-size: 20px;">某东电子商务平台</h1>
           <p class="small muted" style="margin: 2px 0 0;">统一登录入口 · 按所选身份进入对应业务端</p>
         </div>
       </div>

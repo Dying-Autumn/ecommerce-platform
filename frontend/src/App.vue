@@ -69,7 +69,7 @@ onMounted(async () => {
         <div class="brand">
           <div class="brand-mark">EC</div>
           <div>
-            <div class="brand-title">松耦合电子商务平台</div>
+            <div class="brand-title">某东电子商务平台</div>
             <div class="brand-sub">
               {{
                 isAuthenticated
