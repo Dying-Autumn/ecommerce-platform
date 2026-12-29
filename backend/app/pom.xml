@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>app</artifactId>
-    <description>Member A: application bootstrap, datasource &amp; EIS integration, health endpoint</description>
+    <description>Application bootstrap, datasource &amp; EIS integration, health endpoint</description>
 
     <dependencies>
         <dependency>

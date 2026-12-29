@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>store-service</artifactId>
-    <description>Member D: order message handling, manual accept/reject, email, supplier dispatch, sales stats</description>
+    <description>Order message handling, manual accept/reject, email, supplier dispatch, sales stats</description>
 
     <dependencies>
         <dependency>

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>order-service</artifactId>
-    <description>Member C: order submission, credit card payment, order messaging</description>
+    <description>Order submission, credit card payment, order messaging</description>
 
     <dependencies>
         <dependency>

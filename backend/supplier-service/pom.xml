@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>supplier-service</artifactId>
-    <description>Member E: supplier order acceptance, delivery, web inventory management, inventory datasource</description>
+    <description>Supplier order acceptance, delivery, web inventory management, inventory datasource</description>
 
     <dependencies>
         <dependency>

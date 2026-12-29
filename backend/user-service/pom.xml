@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>user-service</artifactId>
-    <description>Member B: user account, goods query, cart, order history</description>
+    <description>User account, goods query, cart, order history</description>
 
     <dependencies>
         <dependency>
