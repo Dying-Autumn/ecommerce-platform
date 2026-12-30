@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { LoginRole } from '../types/domain'
+import CustomerWorkspace from './customer/CustomerWorkspace.vue'
+
+const customerStart = ref<'catalog' | 'account' | null>(null)
 
 const emit = defineEmits<{
   login: [payload: { role: LoginRole; username: string }]
@@ -47,6 +50,10 @@ function pickRole(opt: RoleOption): void {
 }
 
 function submitLogin(): void {
+  if (selectedRole.value === 'customer') {
+    customerStart.value = 'account'
+    return
+  }
   const name = username.value.trim()
   if (!name || !password.value.trim()) {
     errorMsg.value = '请输入账号和密码'
@@ -58,7 +65,8 @@ function submitLogin(): void {
 </script>
 
 <template>
-  <div class="login-page">
+  <CustomerWorkspace v-if="customerStart" :start="customerStart" @leave="customerStart=null" />
+  <div v-else class="login-page">
     <div class="login-card">
       <div class="login-brand">
         <div class="brand-mark" style="width: 42px; height: 42px; font-size: 16px;">EC</div>
@@ -90,7 +98,12 @@ function submitLogin(): void {
           </div>
         </div>
 
-        <div class="form-grid">
+        <div v-if="selectedRole === 'customer'" class="stack">
+          <button type="button" class="btn btn-primary" @click="customerStart='catalog'">游客浏览商品</button>
+          <button type="submit" class="btn">顾客登录 / 注册 / 找回密码</button>
+          <button type="button" class="btn btn-ghost" @click="emit('login', {role:'customer', username: roleOptions[0].defaultUsername})">进入原型演示（仅模拟数据）</button>
+        </div>
+        <div v-else class="form-grid">
           <div class="field">
             <label>账号</label>
             <input v-model="username" class="input" placeholder="请输入账号" />
@@ -105,7 +118,7 @@ function submitLogin(): void {
           {{ errorMsg }}
         </p>
 
-        <button type="submit" class="btn btn-primary" style="height: 40px; font-size: 14px;">
+        <button v-if="selectedRole !== 'customer'" type="submit" class="btn btn-primary" style="height: 40px; font-size: 14px;">
           以「{{ roleOptions.find((r) => r.role === selectedRole)?.label }}」身份登录
         </button>
       </form>
@@ -113,7 +126,8 @@ function submitLogin(): void {
       <div class="divider" style="margin: 20px 0 14px;"></div>
 
       <div class="flex-between small muted" style="flex-wrap: wrap;">
-        <span>当前为简化演示登录（切换身份后保留订单与库存状态，方便端到端演示）</span>
+        <span v-if="selectedRole==='customer'">顾客账户与原型演示数据相互独立</span>
+        <span v-else>当前为简化演示登录（切换身份后保留订单与库存状态，方便端到端演示）</span>
         <button type="button" class="btn btn-sm btn-ghost" style="color: var(--primary);" @click="emit('openBlueprint')">
           查看设计蓝图（概要 / 详设） →
         </button>
