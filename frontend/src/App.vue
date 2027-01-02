@@ -5,6 +5,7 @@ import CustomerView from './components/CustomerView.vue'
 import StoreView from './components/StoreView.vue'
 import SupplierView from './components/SupplierView.vue'
 import DesignBlueprintView from './components/DesignBlueprintView.vue'
+import AiAssistantWidget from './components/AiAssistantWidget.vue'
 import { ROLE_DESIGN_HINTS } from './data/designBlueprint'
 import { notify, toastMessage, userProfile } from './data/mockStore'
 import type { LoginRole, RoleTab } from './types/domain'
@@ -157,4 +158,5 @@ onMounted(async () => {
   </div>
 
   <div v-if="toastMessage" class="toast">{{ toastMessage }}</div>
+  <AiAssistantWidget :can-add-to-cart="isAuthenticated && currentRole === 'customer' && !showBlueprint" />
 </template>

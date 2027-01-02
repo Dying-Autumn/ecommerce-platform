@@ -695,8 +695,8 @@ tbody tr:last-child td {
 /* Toast */
 .toast {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 92px;
+  bottom: 28px;
   z-index: 80;
   background: #0f172a;
   color: #fff;
@@ -812,5 +812,11 @@ tbody tr:last-child td {
   .footer-inner {
     padding-left: 14px;
     padding-right: 14px;
+  }
+  .toast {
+    right: 14px;
+    left: 14px;
+    bottom: 84px;
+    max-width: none;
   }
 }
