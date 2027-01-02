@@ -14,23 +14,29 @@ import static com.ecommerce.user.CustomerErrors.check;
 @RequestMapping("/api/goods")
 class GoodsCatalog {
     record Goods(String sku, String name, String category, BigDecimal price, int stock,
-                 ProductShelfStatus shelfStatus, String listedAt, long sales) {
+                 ProductShelfStatus shelfStatus, String listedAt, long sales,
+                 String image, String description) {
         public boolean isOnShelf() { return shelfStatus == ProductShelfStatus.ON_SHELF; }
         public boolean isAvailable() { return stock > 0 && isOnShelf(); }
     }
     record Page(List<Goods> items, List<String> categories, boolean hasMore, boolean hasShelf, boolean hasListedAt) {}
-    record Columns(boolean shelf, boolean listed) {}
+    record Columns(boolean shelf, boolean listed, boolean image, boolean description) {}
 
     private final JdbcTemplate db;
     GoodsCatalog(JdbcTemplate db) { this.db = db; }
 
-    // V1 未定义上下架字段。V4 到位后只需对齐此处的只读投影。
+    // 兼容未执行 V3 的最小表结构（如隔离单测），有展示字段时自动投影返回。
     private Columns columns() {
         return db.query("select * from t_inventory_sku where 1=0", rs -> {
             var meta = rs.getMetaData();
             var cols = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
             for (int i = 1; i <= meta.getColumnCount(); i++) cols.add(meta.getColumnName(i));
-            return new Columns(cols.contains("shelf_status"), cols.contains("listed_at"));
+            return new Columns(
+                cols.contains("shelf_status"),
+                cols.contains("listed_at"),
+                cols.contains("image_url"),
+                cols.contains("description")
+            );
         });
     }
 
@@ -42,7 +48,9 @@ class GoodsCatalog {
                 coalesce((select sum(i.quantity) from t_order_item i join t_order o on o.order_no=i.order_no
                           where i.sku=g.sku and o.status in
                           (:paidStatuses)),0)
-                """ : "0") + " as sold from t_inventory_sku g where 1=1 "
+                """ : "0") + " as sold,"
+            + (c.image ? "g.image_url" : "null") + " as image,"
+            + (c.description ? "g.description" : "null") + " as descr from t_inventory_sku g where 1=1 "
             + (c.shelf ? "and g.shelf_status <> :draft " : "");
     }
 
@@ -55,7 +63,8 @@ class GoodsCatalog {
             OrderStatus.COMPLETED).stream().map(Enum::name).toList());
         return new NamedParameterJdbcTemplate(db).query(sql, params, (rs,n) -> new Goods(
             rs.getString(1),rs.getString(2),rs.getString(3),rs.getBigDecimal(4),
-            rs.getInt(5),ProductShelfStatus.valueOf(rs.getString(6)),rs.getString(7),rs.getLong(8)));
+            rs.getInt(5),ProductShelfStatus.valueOf(rs.getString(6)),rs.getString(7),rs.getLong(8),
+            rs.getString(9),rs.getString(10)));
     }
 
     Map<String,Goods> bySku(Collection<String> keys) {
@@ -112,7 +121,9 @@ class GoodsCatalog {
         var args = new HashMap<String,Object>();
         String sql = projection(c,true);
         if (!keyword.isBlank()) {
-            sql += " and (locate(:kw,g.product_name)>0 or locate(:kw,g.sku)>0)";
+            sql += c.description
+                ? " and (locate(:kw,g.product_name)>0 or locate(:kw,g.sku)>0 or locate(:kw,coalesce(g.description,''))>0)"
+                : " and (locate(:kw,g.product_name)>0 or locate(:kw,g.sku)>0)";
             args.put("kw",keyword.trim());
         }
         if (!category.isBlank()) { sql+=" and g.category=:category"; args.put("category",category); }

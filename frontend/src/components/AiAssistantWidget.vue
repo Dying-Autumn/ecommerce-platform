@@ -8,10 +8,11 @@ import {
   createAssistantMessage,
   createUserMessage,
   loadAssistantMessages,
+  loadLiveCatalog,
   saveAssistantMessages,
   type AssistantMessage,
+  type AssistantProduct,
 } from '../features/assistant/aiAssistant'
-import type { Product } from '../types/domain'
 
 const props = defineProps<{
   canAddToCart: boolean
@@ -22,8 +23,16 @@ const hasUnread = ref(true)
 const isSending = ref(false)
 const draft = ref('')
 const messages = ref<AssistantMessage[]>(loadAssistantMessages())
+const catalogSource = ref<'api' | 'mock'>('mock')
+const liveCatalog = ref<AssistantProduct[]>([])
 const bodyRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
+
+async function refreshCatalog(): Promise<void> {
+  const result = await loadLiveCatalog(products)
+  liveCatalog.value = result.items
+  catalogSource.value = result.source
+}
 
 watch(
   messages,
@@ -44,6 +53,9 @@ async function togglePanel(): Promise<void> {
   isOpen.value = !isOpen.value
   if (isOpen.value) {
     hasUnread.value = false
+    if (liveCatalog.value.length === 0) {
+      await refreshCatalog()
+    }
     await scrollToBottom()
     inputRef.value?.focus()
   }
@@ -62,7 +74,10 @@ async function sendText(text: string): Promise<void> {
   isSending.value = true
   await scrollToBottom()
   try {
-    const reply = await askAssistant(cleaned, products)
+    if (liveCatalog.value.length === 0) {
+      await refreshCatalog()
+    }
+    const reply = await askAssistant(cleaned, liveCatalog.value)
     messages.value.push(createAssistantMessage(reply))
   } finally {
     isSending.value = false
@@ -71,8 +86,12 @@ async function sendText(text: string): Promise<void> {
   }
 }
 
-function handleAddToCart(product: Product): void {
-  if (!props.canAddToCart) {
+function handleAddToCart(product: AssistantProduct): void {
+  if (product.source === 'api') {
+    notify(`推荐商品「${product.name}」（${product.sku}），请前往「游客浏览商品 / 顾客登录」页面查看详情并加购`)
+    return
+  }
+  if (!props.canAddToCart || !product.id) {
     notify('请先以「用户端（顾客）」身份登录后再加入购物车')
     return
   }
@@ -108,7 +127,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </span>
             <div>
               <div class="ai-title">AI 导购助手</div>
-              <div class="ai-sub">智能商品推荐 · 基于当前商品库</div>
+              <div class="ai-sub">
+                {{ catalogSource === 'api' ? '智能商品推荐 · 已连接实时商品库' : '智能商品推荐 · 演示商品库' }}
+              </div>
             </div>
           </div>
           <div class="ai-header-actions">
@@ -131,26 +152,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <div class="ai-bubble">
               <div class="ai-bubble-text">{{ msg.text }}</div>
               <div v-if="msg.recommendations?.length" class="ai-rec-list">
-                <article v-for="p in msg.recommendations" :key="p.id" class="ai-rec-card">
-                  <div class="ai-rec-top">
-                    <span class="ai-rec-name">{{ p.name }}</span>
-                    <span class="ai-rec-price">¥{{ p.price.toFixed(0) }}</span>
-                  </div>
-                  <div class="ai-rec-meta">
-                    <span>{{ p.category }}</span>
-                    <span>已售 {{ p.salesCount }}</span>
-                    <span>余 {{ p.stock }}</span>
-                  </div>
-                  <div class="ai-rec-bottom">
-                    <span class="ai-rec-desc">{{ p.description }}</span>
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-primary ai-rec-btn"
-                      :disabled="p.stock <= 0"
-                      @click="handleAddToCart(p)"
-                    >
-                      {{ p.stock <= 0 ? '缺货' : '加购' }}
-                    </button>
+                <article v-for="p in msg.recommendations" :key="p.sku" class="ai-rec-card">
+                  <div class="ai-rec-row">
+                    <img v-if="p.image" :src="p.image" :alt="p.name" class="ai-rec-thumb" loading="lazy" />
+                    <div class="ai-rec-info">
+                      <div class="ai-rec-top">
+                        <span class="ai-rec-name">{{ p.name }}</span>
+                        <span class="ai-rec-price">¥{{ p.price.toFixed(0) }}</span>
+                      </div>
+                      <div class="ai-rec-meta">
+                        <span>{{ p.category }}</span>
+                        <span>已售 {{ p.salesCount }}</span>
+                        <span>余 {{ p.stock }}</span>
+                      </div>
+                      <div class="ai-rec-bottom">
+                        <span class="ai-rec-desc">{{ p.description || p.sku }}</span>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-primary ai-rec-btn"
+                          :disabled="p.stock <= 0"
+                          @click="handleAddToCart(p)"
+                        >
+                          {{ p.stock <= 0 ? '缺货' : p.source === 'api' ? '去选购' : '加购' }}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </article>
               </div>
@@ -413,6 +439,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 8px;
   padding: 8px 10px;
   background: #fffafa;
+}
+
+.ai-rec-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ai-rec-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+
+.ai-rec-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .ai-rec-top {

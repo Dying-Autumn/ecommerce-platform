@@ -52,8 +52,13 @@ onMounted(() => load())
       <div v-if="!results.items.length" class="card empty">没有找到相关商品，请调整筛选条件。</div>
       <div class="grid-3">
         <article v-for="p in results.items" :key="p.sku" class="product-card stack">
+          <div class="thumb-box">
+            <img v-if="p.image" :src="p.image" :alt="p.name" loading="lazy">
+            <span v-else class="small muted">暂无图片</span>
+          </div>
           <div class="flex-between"><span class="badge badge-neutral">{{ p.category }}</span><span class="mono">{{ p.sku }}</span></div>
           <h3 class="card-title">{{ p.name }}</h3>
+          <p v-if="p.description" class="small muted desc-line">{{ p.description }}</p>
           <div class="flex-between"><strong class="product-price">¥{{ p.price.toFixed(2) }}</strong><span>已售 {{ p.sales }}</span></div>
           <button class="btn" @click="selected=p.sku">查看详情与评价</button>
           <button class="btn btn-primary" :disabled="busy || !p.available" @click="$emit('add',p)">
@@ -72,4 +77,7 @@ onMounted(() => load())
 .toolbar .input { width: min(100%,220px) }
 .toolbar .amount { width: 110px }
 .toolbar .select { width: auto }
+.thumb-box { width: 100%; height: 180px; border-radius: 8px; background: #f8fafc; overflow: hidden; display: grid; place-items: center }
+.thumb-box img { width: 100%; height: 100%; object-fit: cover }
+.desc-line { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
 </style>

@@ -29,6 +29,8 @@ export interface Product {
   onShelf: boolean
   available: boolean
   sales: number
+  image?: string | null
+  description?: string | null
 }
 
 export interface Results {

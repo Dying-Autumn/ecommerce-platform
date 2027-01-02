@@ -58,6 +58,12 @@ npm run build
 迁移脚本统一存放于 `backend/app/src/main/resources/db/migration/`：
 - `V1__init_schema.sql`：基础 7 张核心业务表（用户、SKU 库存、库存流水、订单、订单明细、支付流水、邮件日志）
 - `V2__add_cart_and_address.sql`：购物车、购物车明细、合并幂等记录、多收货地址簿、商品评价共 5 张表（合计 **12 张 InnoDB 表**）
+- `V3__enhance_goods_catalog.sql`：为 `t_inventory_sku` 扩展 `shelf_status`、`listed_at`、`image_url`、`specification`、`description`、`supplier_name` 展示与上下架字段
+
+样例商品数据（24 条中文商品，来源于开源 `linlinjava/litemall`，图片已本地化至 `frontend/public/product-images/`）：
+```bash
+mysql -h 127.0.0.1 -u ecommerce -p ecommerce_biz_db < backend/app/src/main/resources/db/seed/seed_chinese_products.sql
+```
 
 协作开发时请遵守以下规则：
 

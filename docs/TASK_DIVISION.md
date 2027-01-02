@@ -99,9 +99,9 @@
 | :--- | :--- | :--- |
 | `V1__init_schema.sql` | 基础 7 张核心表（已合并） | 分工 1 |
 | `V2__add_cart_and_address.sql` | 购物车表、多收货地址表、评价表（已合并） | 分工 2 |
-| `V3__add_purchase_order.sql` | 采购单主表/明细表、退款记录、发票字段 | 分工 3 / 分工 4 |
-| `V4__enhance_inventory_and_goods.sql` | 商品上下架状态、图片/规格、供应商表、锁定量与存放位置 | 分工 4 / 分工 5 |
-| `V5__add_audit_log_table.sql` | 持久化操作审计日志表（验证码、重置令牌、登录锁定及 MQ 幂等去重已迁至 Redis） | 分工 1 |
+| `V3__enhance_goods_catalog.sql` | `t_inventory_sku` 上下架状态、上架时间、主图、规格、描述、供应商名（已合并） | 分工 4 / 分工 5 |
+| `V4__add_purchase_order.sql` | 采购单主表/明细表、退款记录、发票字段 | 分工 3 / 分工 4 |
+| `V5__enhance_inventory_and_audit.sql` | 库存锁定量与存放位置、持久化操作审计日志表（临时凭证与 MQ 去重已迁至 Redis） | 分工 1 / 分工 5 |
 
 ### 2. 分支与提交流程
 - 从 `main` 拉取特性分支（如 `feat/user-auth`、`feat/order-pay`、`feat/store-goods`、`feat/supplier-inventory`），通过 PR 合并回 `main`。

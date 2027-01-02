@@ -1,16 +1,31 @@
 import type { Product } from '../../types/domain'
 
+export interface AssistantProduct {
+  id?: string
+  sku: string
+  name: string
+  category: string
+  price: number
+  stock: number
+  safetyStock?: number
+  supplierName?: string
+  salesCount: number
+  description: string
+  image?: string | null
+  source: 'api' | 'mock'
+}
+
 export interface AssistantMessage {
   id: string
   role: 'assistant' | 'user'
   text: string
   createdAt: string
-  recommendations?: Product[]
+  recommendations?: AssistantProduct[]
 }
 
 export interface AssistantReply {
   text: string
-  recommendations: Product[]
+  recommendations: AssistantProduct[]
 }
 
 // 默认采用 sessionStorage：同一标签页刷新保留对话，关闭标签页后自动重置为欢迎语
@@ -18,9 +33,9 @@ const STORAGE_KEY = 'ecommerce.ai_assistant.messages.v1'
 
 export const QUICK_PROMPTS = [
   '推荐热销商品',
-  '500元以内好物',
-  '办公硬件推荐',
-  '适合写代码的装备',
+  '100元以内好物',
+  '居家餐厨推荐',
+  '低库存紧俏品',
 ]
 
 function timeLabel(): string {
@@ -91,31 +106,51 @@ export function createAssistantMessage(reply: AssistantReply): AssistantMessage 
   }
 }
 
-const SCENARIO_KEYWORDS: { terms: string[]; match: (p: Product) => boolean; label: string }[] = [
+const SCENARIO_KEYWORDS: { terms: string[]; match: (p: AssistantProduct) => boolean; label: string }[] = [
   {
-    terms: ['写代码', '编程', '开发', '研发', '程序员', '软件'],
-    match: (p) => /开发|键盘|显示器|扩展坞|架构|软件/.test(`${p.name} ${p.description} ${p.category}`),
-    label: '开发编程场景',
+    terms: ['居家', '卧室', '床上', '四件套', '被子', '羊毛', '保暖', '睡觉'],
+    match: (p) => p.category === '居家' || /四件套|羊毛|被|居家/.test(`${p.name} ${p.description}`),
+    label: '居家生活',
   },
   {
-    terms: ['办公', '上班', '电脑', '笔记本', '显示器', '屏幕', '硬件'],
-    match: (p) => p.category === '办公硬件' || /笔记本|显示器|键盘|扩展坞/.test(p.name),
-    label: '办公硬件',
+    terms: ['洗护', '毛巾', '沐浴', '洗澡', '棉巾', '清洁', '日用'],
+    match: (p) => p.category === '洗护' || /毛巾|洗护|长绒棉/.test(`${p.name} ${p.description}`),
+    label: '洗护日用',
   },
   {
-    terms: ['外设', '配件', '键盘', '静音', '拓展坞', '扩展坞', '接口', 'usb'],
-    match: (p) => p.category === '外设配件' || /键盘|扩展坞/.test(p.name),
-    label: '外设配件',
+    terms: ['餐厨', '厨房', '锅', '做饭', '煮饭', '珐琅', '烹饪'],
+    match: (p) => p.category === '餐厨' || /锅|厨房|餐厨|珐琅/.test(`${p.name} ${p.description}`),
+    label: '餐厨用品',
   },
   {
-    terms: ['网络', '路由', 'wifi', 'wi-fi', '组网', '网速', '宽带'],
-    match: (p) => p.category === '网络设备' || /路由|wifi|网络/i.test(`${p.name} ${p.description}`),
-    label: '网络设备',
+    terms: ['饮食', '零食', '吃', '蛋黄酥', '曲奇', '甜点', '礼盒', '送礼', '美食'],
+    match: (p) => p.category === '饮食' || /酥|曲奇|礼盒|吃|克/.test(`${p.name} ${p.description}`),
+    label: '饮食零食',
   },
   {
-    terms: ['图书', '看书', '书籍', '书', '学习', '架构', '教材', '阅读'],
-    match: (p) => p.category === '技术图书' || /书|架构|实践/.test(p.name),
-    label: '技术图书',
+    terms: ['婴童', '宝宝', '婴儿', '儿童', '孩子', '小孩', '童装'],
+    match: (p) => p.category === '婴童' || /婴童|宝宝|新生|童/.test(`${p.name} ${p.description}`),
+    label: '婴童用品',
+  },
+  {
+    terms: ['服装', '衣服', '内裤', '穿搭', '穿'],
+    match: (p) => p.category === '服装' || /男式|女式|衣|裤|衫/.test(`${p.name} ${p.description}`),
+    label: '服饰穿着',
+  },
+  {
+    terms: ['文具', '杂货', '笔', '钢笔', '中性笔', '办公', '写字', '学习'],
+    match: (p) => p.category === '杂货' || /笔|办公|开发|键盘|显示器|扩展坞|架构|软件/.test(`${p.name} ${p.description}`),
+    label: '文具/办公',
+  },
+  {
+    terms: ['配件', '行李箱', '登机箱', '旅行', '出差', '箱子', '背包', '双肩包'],
+    match: (p) => p.category === '配件' || p.category === '志趣' || /箱|包|护腕/.test(`${p.name} ${p.description}`),
+    label: '出行配件/志趣',
+  },
+  {
+    terms: ['写代码', '编程', '开发', '研发', '程序员', '电脑', '笔记本', '显示器', '键盘'],
+    match: (p) => /开发|键盘|显示器|扩展坞|架构|软件|钢笔/.test(`${p.name} ${p.description} ${p.category}`),
+    label: '开发办公',
   },
 ]
 
@@ -143,7 +178,7 @@ function parseBudget(q: string): { min?: number; max?: number } {
   return {}
 }
 
-function buildLocalReply(rawQuery: string, catalog: Product[]): AssistantReply {
+function buildLocalReply(rawQuery: string, catalog: AssistantProduct[]): AssistantReply {
   const q = rawQuery.trim().toLowerCase()
   const available = catalog.filter((p) => p.stock > 0)
 
@@ -198,10 +233,10 @@ function buildLocalReply(rawQuery: string, catalog: Product[]): AssistantReply {
 
   // 低库存 / 紧俏 / 现货
   if (/(低库存|紧俏|快没货|库存少|预警)/.test(q)) {
-    pool = pool.filter((p) => p.stock <= p.safetyStock)
+    pool = pool.filter((p) => p.stock <= (p.safetyStock ?? 10))
     reasons.push('低库存紧俏')
   } else if (/(现货|库存充足|库存多)/.test(q)) {
-    pool = pool.filter((p) => p.stock > p.safetyStock)
+    pool = pool.filter((p) => p.stock > (p.safetyStock ?? 10))
     reasons.push('库存充足')
   }
 
@@ -224,7 +259,7 @@ function buildLocalReply(rawQuery: string, catalog: Product[]): AssistantReply {
       .filter((t) => t.length >= 2 && !/^\d+(?:元|块)?$/.test(t) && !/以内|以下|以上|便宜|实惠|热销|热门|销量|最贵|高端|旗舰|平价|性价比|预算/.test(t))
     if (cleanTokens.length > 0) {
       const tokenMatches = pool.filter((p) => {
-        const hay = `${p.name} ${p.category} ${p.description} ${p.sku} ${p.supplierName}`.toLowerCase()
+        const hay = `${p.name} ${p.category} ${p.description} ${p.sku} ${p.supplierName ?? ''}`.toLowerCase()
         return cleanTokens.some((tok) => hay.includes(tok))
       })
       if (tokenMatches.length > 0) {
@@ -264,11 +299,56 @@ function buildLocalReply(rawQuery: string, catalog: Product[]): AssistantReply {
   }
 }
 
+export async function loadLiveCatalog(fallback: Product[]): Promise<{ items: AssistantProduct[]; source: 'api' | 'mock' }> {
+  try {
+    const res = await fetch('/api/goods?size=100')
+    if (res.ok) {
+      const body = await res.json()
+      const rows = body?.data?.items
+      if (Array.isArray(rows) && rows.length > 0) {
+        return {
+          source: 'api',
+          items: rows.map((r: Record<string, unknown>) => ({
+            sku: String(r.sku ?? ''),
+            name: String(r.name ?? ''),
+            category: String(r.category ?? ''),
+            price: Number(r.price ?? 0),
+            stock: Number(r.stock ?? 0),
+            salesCount: Number(r.sales ?? 0),
+            description: String(r.description ?? ''),
+            image: r.image ? String(r.image) : null,
+            source: 'api' as const,
+          })),
+        }
+      }
+    }
+  } catch {
+    // 网络异常或未启动后端时平滑回退到演示商品库
+  }
+  return {
+    source: 'mock',
+    items: fallback.map((p) => ({
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
+      category: p.category,
+      price: p.price,
+      stock: p.stock,
+      safetyStock: p.safetyStock,
+      supplierName: p.supplierName,
+      salesCount: p.salesCount,
+      description: p.description,
+      image: null,
+      source: 'mock' as const,
+    })),
+  }
+}
+
 /**
- * 统一异步问答入口。当前为本地实时商品库智能推荐，
+ * 统一异步问答入口。优先基于后端 /api/goods 实时商品库智能推荐，
  * 后续接入后端大模型接口时，只需在此处切换为 fetch('/api/assistant/chat', ...)。
  */
-export async function askAssistant(query: string, catalog: Product[]): Promise<AssistantReply> {
+export async function askAssistant(query: string, catalog: AssistantProduct[]): Promise<AssistantReply> {
   await new Promise((resolve) => window.setTimeout(resolve, 260))
   return buildLocalReply(query, catalog)
 }
