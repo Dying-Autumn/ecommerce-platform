@@ -37,4 +37,20 @@ class AssistantControllerTest {
         assertEquals("你好，请问有什么可以帮您？", parsed.reply());
         assertTrue(parsed.skus().isEmpty());
     }
+
+    @Test
+    void extractsTextFromResponsesApiSkippingReasoning() throws Exception {
+        String payload = """
+                {
+                  "output": [
+                    { "type": "reasoning", "content": [{ "type": "reasoning_text", "text": "thinking" }] },
+                    { "type": "message", "role": "assistant", "content": [{ "type": "output_text", "text": "{\\"reply\\":\\"推荐这款\\",\\"recommendedSkus\\":[\\"ML-007\\"]}" }] }
+                  ]
+                }
+                """;
+        String extracted = AssistantController.extractAssistantText(mapper, payload);
+        var parsed = AssistantController.parseModelOutput(mapper, extracted);
+        assertEquals("推荐这款", parsed.reply());
+        assertEquals(List.of("ML-007"), parsed.skus());
+    }
 }

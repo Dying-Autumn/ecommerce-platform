@@ -90,9 +90,9 @@ public class AssistantController {
             ObjectMapper mapper,
             ObjectProvider<StringRedisTemplate> redisProvider,
             @Value("${app.redis.enabled:false}") boolean redisEnabled,
-            @Value("${app.ai.siliconflow.base-url:https://qianfan.baidubce.com/v2}") String baseUrl,
+            @Value("${app.ai.siliconflow.base-url:https://ark.cn-beijing.volces.com/api/v3/responses}") String baseUrl,
             @Value("${app.ai.siliconflow.api-key:}") String apiKey,
-            @Value("${app.ai.siliconflow.model:deepseek-v4.1-flash-1214}") String model,
+            @Value("${app.ai.siliconflow.model:deepseek-v4-1-flash-economy-261214}") String model,
             @Value("${app.ai.siliconflow.enable-thinking:false}") boolean enableThinking,
             @Value("${app.ai.siliconflow.max-tokens:1024}") int maxTokens,
             @Value("${app.ai.siliconflow.temperature:0.5}") double temperature,
@@ -153,7 +153,7 @@ public class AssistantController {
         }
 
         try {
-            String rawContent = callSiliconFlow(catalog, request.history(), userMessage);
+            String rawContent = callUpstream(catalog, request.history(), userMessage);
             ParsedOutput parsed = parseModelOutput(mapper, rawContent);
             List<ProductCard> recommended = new ArrayList<>();
             for (String sku : parsed.skus()) {
@@ -250,42 +250,50 @@ public class AssistantController {
         ));
     }
 
-    private String callSiliconFlow(List<ProductCard> catalog, List<HistoryMessage> history, String userMessage)
+    private boolean isResponsesApi() {
+        return baseUrl.endsWith("/responses");
+    }
+
+    private String callUpstream(List<ProductCard> catalog, List<HistoryMessage> history, String userMessage)
             throws Exception {
-        List<Map<String, String>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", buildSystemPrompt(catalog)));
+        String systemPrompt = buildSystemPrompt(catalog);
+        List<HistoryMessage> sanitizedHistory = sanitizeHistory(history);
 
-        if (history != null) {
-            int start = Math.max(0, history.size() - MAX_HISTORY_TURNS);
-            for (int i = start; i < history.size(); i++) {
-                HistoryMessage h = history.get(i);
-                if (h == null || h.content() == null || h.content().isBlank()) {
-                    continue;
-                }
-                if (!"user".equals(h.role()) && !"assistant".equals(h.role())) {
-                    continue;
-                }
-                String clipped = h.content().strip();
-                if (clipped.length() > MAX_MESSAGE_LEN) {
-                    clipped = clipped.substring(0, MAX_MESSAGE_LEN);
-                }
-                messages.add(Map.of("role", h.role(), "content", clipped));
-            }
-        }
-        messages.add(Map.of("role", "user", "content", userMessage));
-
+        String endpoint;
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", model);
-        body.put("messages", messages);
-        body.put("stream", false);
-        body.put("enable_thinking", enableThinking);
-        body.put("max_tokens", maxTokens);
-        body.put("temperature", temperature);
-        body.put("response_format", Map.of("type", "json_object"));
+        if (isResponsesApi()) {
+            endpoint = baseUrl;
+            List<Map<String, Object>> input = new ArrayList<>();
+            input.add(responseItem("system", systemPrompt));
+            for (HistoryMessage h : sanitizedHistory) {
+                input.add(responseItem(h.role(), h.content()));
+            }
+            input.add(responseItem("user", userMessage));
+            body.put("model", model);
+            body.put("stream", false);
+            body.put("max_output_tokens", maxTokens);
+            body.put("temperature", temperature);
+            body.put("input", input);
+        } else {
+            endpoint = baseUrl.endsWith("/chat/completions") ? baseUrl : baseUrl + "/chat/completions";
+            List<Map<String, String>> messages = new ArrayList<>();
+            messages.add(Map.of("role", "system", "content", systemPrompt));
+            for (HistoryMessage h : sanitizedHistory) {
+                messages.add(Map.of("role", h.role(), "content", h.content()));
+            }
+            messages.add(Map.of("role", "user", "content", userMessage));
+            body.put("model", model);
+            body.put("messages", messages);
+            body.put("stream", false);
+            body.put("enable_thinking", enableThinking);
+            body.put("max_tokens", maxTokens);
+            body.put("temperature", temperature);
+            body.put("response_format", Map.of("type", "json_object"));
+        }
 
         String payload = mapper.writeValueAsString(body);
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/chat/completions"))
+                .uri(URI.create(endpoint))
                 .timeout(timeout)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
@@ -297,7 +305,63 @@ public class AssistantController {
             throw new UpstreamException(response.statusCode());
         }
 
-        JsonNode root = mapper.readTree(response.body());
+        return extractAssistantText(mapper, response.body());
+    }
+
+    private static List<HistoryMessage> sanitizeHistory(List<HistoryMessage> history) {
+        List<HistoryMessage> cleaned = new ArrayList<>();
+        if (history == null) {
+            return cleaned;
+        }
+        int start = Math.max(0, history.size() - MAX_HISTORY_TURNS);
+        for (int i = start; i < history.size(); i++) {
+            HistoryMessage h = history.get(i);
+            if (h == null || h.content() == null || h.content().isBlank()) {
+                continue;
+            }
+            if (!"user".equals(h.role()) && !"assistant".equals(h.role())) {
+                continue;
+            }
+            String clipped = h.content().strip();
+            if (clipped.length() > MAX_MESSAGE_LEN) {
+                clipped = clipped.substring(0, MAX_MESSAGE_LEN);
+            }
+            cleaned.add(new HistoryMessage(h.role(), clipped));
+        }
+        return cleaned;
+    }
+
+    private static Map<String, Object> responseItem(String role, String text) {
+        String contentType = "assistant".equals(role) ? "output_text" : "input_text";
+        return Map.of(
+                "role", role,
+                "content", List.of(Map.of("type", contentType, "text", text))
+        );
+    }
+
+    static String extractAssistantText(ObjectMapper mapper, String responseBody) throws Exception {
+        JsonNode root = mapper.readTree(responseBody);
+        // 兼容 Responses API（火山方舟 /api/v3/responses）
+        JsonNode output = root.path("output");
+        if (output.isArray()) {
+            for (JsonNode item : output) {
+                if ("message".equals(item.path("type").asText()) || "assistant".equals(item.path("role").asText())) {
+                    JsonNode contentArr = item.path("content");
+                    if (contentArr.isArray()) {
+                        for (JsonNode part : contentArr) {
+                            if ("output_text".equals(part.path("type").asText()) || part.has("text")) {
+                                String t = part.path("text").asText("");
+                                if (!t.isBlank()) {
+                                    return t;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            throw new IllegalStateException("Missing assistant output_text in Responses API payload");
+        }
+        // 兼容 Chat Completions API
         JsonNode content = root.path("choices").path(0).path("message").path("content");
         if (content.isMissingNode() || content.isNull()) {
             throw new IllegalStateException("Missing choices[0].message.content");

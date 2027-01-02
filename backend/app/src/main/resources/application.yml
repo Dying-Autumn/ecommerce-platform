@@ -28,9 +28,9 @@ app:
     enabled: ${REDIS_ENABLED:true}
   ai:
     siliconflow:
-      base-url: ${AI_BASE_URL:https://qianfan.baidubce.com/v2}
+      base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/v3/responses}
       api-key: ${AI_API_KEY:}
-      model: ${AI_MODEL:deepseek-v4.1-flash-1214}
+      model: ${AI_MODEL:deepseek-v4-1-flash-economy-261214}
       enable-thinking: ${AI_ENABLE_THINKING:false}
       max-tokens: ${AI_MAX_TOKENS:1024}
       temperature: ${AI_TEMPERATURE:0.5}

@@ -102,16 +102,16 @@ mysql -h 127.0.0.1 -u ecommerce -p ecommerce_biz_db < backend/app/src/main/resou
 - **Backend CI**（`.github/workflows/backend-ci.yml`）：JDK 17 + `mvn -B verify`
 - **Frontend CI**（`.github/workflows/frontend-ci.yml`）：Node.js + `npm ci` + `npm run type-check` + `npm run build`
 
-## AI 导购助手（OpenAI 兼容接口）
+## AI 导购助手（Responses / Chat Completions 兼容接口）
 
-右下角 AI 导购助手默认通过后端 `POST /api/assistant/chat` 代理调用 OpenAI 兼容 Chat Completions 接口（当前默认适配百度千帆 v2；API Key 仅保存在服务端环境变量，不暴露给前端）：
+右下角 AI 导购助手通过后端 `POST /api/assistant/chat` 代理调用大模型接口（自动兼容火山方舟 `/api/v3/responses` 与 OpenAI 兼容 `/chat/completions`；API Key 仅保存在服务端环境变量，不暴露给前端）：
 
 | 环境变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `AI_API_KEY` | （空） | 接口 API Key；未配置时自动降级为本地商品库推荐 |
-| `AI_BASE_URL` | `https://qianfan.baidubce.com/v2` | 接口基础地址（调用 `/chat/completions`） |
-| `AI_MODEL` | `deepseek-v4.1-flash-1214` | 模型名称 |
-| `AI_ENABLE_THINKING` | `false` | 是否开启思考模式 |
+| `AI_BASE_URL` | `https://ark.cn-beijing.volces.com/api/v3/responses` | 接口地址（以 `/responses` 结尾时走 Responses API，否则走 `/chat/completions`） |
+| `AI_MODEL` | `deepseek-v4-1-flash-economy-261214` | 模型名称 |
+| `AI_ENABLE_THINKING` | `false` | Chat Completions 模式下是否开启思考模式 |
 | `AI_MAX_TOKENS` | `1024` | 单次最大输出 Token |
 | `AI_TEMPERATURE` | `0.5` | 生成温度 |
 | `AI_TIMEOUT_SECONDS` | `30` | 请求超时秒数 |
