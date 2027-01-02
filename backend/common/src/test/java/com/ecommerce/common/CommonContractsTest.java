@@ -15,6 +15,7 @@ import com.ecommerce.common.mq.MqConstants;
 import com.ecommerce.common.mq.OrderCreatedMessage;
 import com.ecommerce.common.mq.OrderLineItem;
 import com.ecommerce.common.mq.OrderStatusChangedMessage;
+import com.ecommerce.common.redis.RedisConstants;
 import com.ecommerce.common.status.OrderStatus;
 import com.ecommerce.common.status.PurchaseOrderStatus;
 import java.math.BigDecimal;
@@ -118,5 +119,18 @@ class CommonContractsTest {
                         null
                 )
         );
+    }
+
+    @Test
+    void redisKeysAndTtlsFollowNamespaceContract() {
+        assertEquals("ecommerce:auth:captcha:c1", RedisConstants.captchaKey("c1"));
+        assertEquals("ecommerce:auth:email-code:a@example.com", RedisConstants.emailCodeKey("a@example.com"));
+        assertEquals("ecommerce:auth:password-reset:t1", RedisConstants.passwordResetKey("t1"));
+        assertEquals("ecommerce:auth:login-fail:42", RedisConstants.loginFailKey(42L));
+        assertEquals("ecommerce:auth:login-lock:42", RedisConstants.loginLockKey(42L));
+        assertEquals("ecommerce:goods:detail:SKU-1", RedisConstants.goodsDetailKey("SKU-1"));
+        assertEquals("ecommerce:mq:dedup:evt-1", RedisConstants.mqDedupKey("evt-1"));
+        assertThrows(IllegalArgumentException.class, () -> RedisConstants.captchaKey(" "));
+        assertThrows(IllegalArgumentException.class, () -> RedisConstants.loginFailKey(0L));
     }
 }

@@ -2,7 +2,7 @@
 
 本文档依据《附件1 电子商务网站需求规格说明书》及当前仓库进度整理，用于多模块并行开发分工与接口对齐。
 
-当前已完成基础底座：Spring Boot 3.3.5 多模块工程、`/api/health` 健康检查、MySQL 8.0 单数据源 + Flyway `V1__init_schema.sql` 初始建表、RabbitMQ 环境、Vue 3 前端交互原型（当前走内存 Mock 数据）、GitHub Actions CI 与自动部署。
+当前已完成基础底座：Spring Boot 3.3.5 多模块工程、`/api/health` 健康检查、MySQL 8.0 + Flyway `V1` / `V2`（12 张 InnoDB 表）、Redis 非关系型数据库接入（临时凭证/验证码/锁定计数已迁至 Redis）、RabbitMQ 环境、Vue 3 前端交互原型、GitHub Actions CI 与自动部署。
 
 ---
 
@@ -26,6 +26,9 @@
 - `MqConstants`：统一交换机（`ecommerce.events.topic` / `ecommerce.dlx.topic`）、队列名、路由键、契约版本 `SCHEMA_VERSION = 1` 与邮件默认重试次数 `EMAIL_DEFAULT_MAX_RETRY = 3`。
 - `MessageEnvelope<T>`：统一消息信封（`eventId`、`eventType`、`schemaVersion`、`occurredAt`、`producer`、`traceId`、`payload`），支持消费端幂等去重。
 - 载荷定义：`OrderLineItem`、`OrderCreatedMessage`、`OrderStatusChangedMessage`、`PurchaseOrderDispatchedMessage`、`EmailNotificationMessage`、`InventoryAdjustedMessage`。消息体严禁携带明文卡号、CVV 或密码。
+
+### 4. Redis 非关系型数据库契约（`com.ecommerce.common.redis`）
+- `RedisConstants`：统一 `ecommerce:` 前缀、验证码/邮箱码/重置令牌/登录失败与锁定/会话/商品缓存/MQ 去重键命名及 TTL，禁止在各模块硬编码散落 Key 或漏设过期时间。
 
 ---
 
@@ -95,10 +98,10 @@
 | 版本号 | 预留用途 | 负责分工 |
 | :--- | :--- | :--- |
 | `V1__init_schema.sql` | 基础 7 张核心表（已合并） | 分工 1 |
-| `V2__add_cart_and_address.sql` | 购物车表、多收货地址表、评价表 | 分工 2 |
+| `V2__add_cart_and_address.sql` | 购物车表、多收货地址表、评价表（已合并） | 分工 2 |
 | `V3__add_purchase_order.sql` | 采购单主表/明细表、退款记录、发票字段 | 分工 3 / 分工 4 |
 | `V4__enhance_inventory_and_goods.sql` | 商品上下架状态、图片/规格、供应商表、锁定量与存放位置 | 分工 4 / 分工 5 |
-| `V5__add_audit_and_auth_tables.sql` | 操作审计日志、验证码/重置令牌表、消息幂等去重表 | 分工 1 |
+| `V5__add_audit_log_table.sql` | 持久化操作审计日志表（验证码、重置令牌、登录锁定及 MQ 幂等去重已迁至 Redis） | 分工 1 |
 
 ### 2. 分支与提交流程
 - 从 `main` 拉取特性分支（如 `feat/user-auth`、`feat/order-pay`、`feat/store-goods`、`feat/supplier-inventory`），通过 PR 合并回 `main`。

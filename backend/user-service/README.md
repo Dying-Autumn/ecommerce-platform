@@ -5,13 +5,13 @@
 本模块由已有的 Spring Boot app 扫描。顾客代码在 user-service 和前端的 components/customer、features/customer 中。统一登录页选择“游客浏览商品”或“顾客登录 / 注册 / 找回密码”。“进入原型演示”使用原来的模拟数据，与真实顾客会话隔离。商店、供应商和原型支付沿用原入口。
 
 1. 按项目 README 配置 MySQL 并确认 V1 已执行。测试库要有商品，商品应由商店或库存模块提供。本模块不插入样例商品。
-2. 分工 2 的购物车、地址簿和商品评价共五张表，定义在 [V2 草案](src/main/resources/customer/V2__add_cart_and_address.sql)。本文件不在 Flyway 自动扫描目录中。由负责共享迁移的组员核对版本后，把内容合入团队唯一的 V2；如 V2 已执行，应使用后续版本，不能回改或重复执行。只有 V1 时可预览游客购物车，账户购物车需三张购物车表，地址簿和评价各需一张表。尚未确认的游客批次保留在当前浏览器中。
+2. 分工 2 的购物车、地址簿和商品评价共五张表已合入共享 Flyway 迁移目录 [V2__add_cart_and_address.sql](../app/src/main/resources/db/migration/V2__add_cart_and_address.sql)，应用启动时由 Flyway 自动从 V1 升级至 V2（共 12 张 InnoDB 表）。
 3. 通过环境变量配置 SPRING_MAIL_HOST、SPRING_MAIL_PORT、SPRING_MAIL_USERNAME、SPRING_MAIL_PASSWORD 及服务商要求的 TLS 设置。CUSTOMER_MAIL_FROM 可指定发件人，默认使用邮件用户名。未配置发件服务时发码会明确报错，不能跳过邮箱验证。不要提交密钥。建议在测试环境使用测试邮箱或本地收件服务。
 4. 按项目 README 启动后端与 Vite。顾客页的请求同源访问 /api，开发时沿用现有代理。登录后进入个人中心可修改姓名、手机号、电子邮箱和密码，在收货地址簿中管理默认配送地址。改邮箱先验证新地址。
 
 ## 与其他分工的接口
 
-- 分工 1　当前顾客会话使用服务端 HttpSession，凭证绑定账户的当前密码哈希，改密后旧会话失效。邮箱验证码和重置令牌由 CustomerProofs 暂存在单进程内，10 分钟过期，重启后需重发。统一鉴权、令牌存储和邮件适配器就绪后，在 CustomerAccounts、CustomerProofs 及前端 api.ts 对接，避免重复注册相同路由。未配置跨域访问。
+- 分工 1　当前顾客会话使用服务端 HttpSession，凭证绑定账户的当前密码哈希，改密后旧会话失效。图形验证码、邮箱验证码、密码重置令牌及登录连续失败锁定计数在 `app.redis.enabled=true`（生产默认）时统一存储在 **Redis**（复用 `RedisConstants` 命名空间与 TTL，支持重启保留与多实例共享）；单测或离线未启用 Redis 时退回单进程内存。统一鉴权与邮件适配器就绪后继续在 CustomerAccounts、CustomerProofs 及前端 api.ts 对接，避免重复注册相同路由。未配置跨域访问。
 - 分工 3　顾客页结算前重读购物车，核对版本、数量、价格和库存。通过 window 上的 customer:checkout 事件交接 detail.cartItemIds、detail.cartVersion 和 detail.addressId。接收方调用 preventDefault() 表示已接管，仍须按当前身份复核订单行与地址归属、配送范围、库存和金额。没有监听器时只提示未接入，不创建订单或清空购物车。订单明细读取 V1 快照。可提供 OrderTimeline Bean 返回指定用户、订单的真实事件。缺少事件时展示创建时间与最近更新，不能将更新时间解释成完整轨迹。
 - 分工 4、5　GoodsCatalog 对 V1 按可见 SKU 查询，销量按已支付且没有取消、拒绝或退款的订单明细数量汇总。暂约定 V4 使用 shelf_status 和 listed_at。接入后不展示草稿，下架商品仅展示，按上架时间降序可用。字段缺失时页面提示限制，不用创建时间替代上架时间。查询采用 SQL 条件、排序白名单、SKU 次排序及 LIMIT/OFFSET 分页。组合索引需要表负责人结合执行计划决定。
 

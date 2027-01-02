@@ -1,6 +1,6 @@
 # 电子商务网站建设（课程设计）
 
-基于 **Java 17 + Spring Boot 3（Maven 多模块）** 与 **Vue 3 + TypeScript（Vite）** 构建的松耦合电子商务系统，支持多数据源、EIS（企业信息系统）交互及 GitHub Actions 自动化 CI。
+基于 **Java 17 + Spring Boot 3（Maven 多模块）** 与 **Vue 3 + TypeScript（Vite）** 构建的松耦合电子商务系统，结合 **MySQL 8.0（关系型）+ Redis（非关系型）** 存储、EIS（企业信息系统）交互及 GitHub Actions 自动化 CI。
 
 ## 项目目录结构
 
@@ -42,7 +42,9 @@ npm run build
 
 ## 数据库与 Flyway 迁移注意事项
 
-后端当前已接入单数据源 **MySQL 8.0** 与 **Flyway**（应用启动时自动执行 SQL 迁移），默认数据库连接通过环境变量配置（勿将真实密码提交到 Git）：
+后端当前采用 **MySQL 8.0（关系型主库）+ Redis（非关系型缓存与临时凭证库）** 双层存储，默认连接均通过环境变量配置（勿将真实密码提交到 Git）：
+
+### 1. MySQL 8.0 与 Flyway 迁移
 
 | 环境变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
@@ -53,12 +55,40 @@ npm run build
 | `DB_PASS` | （空） | 数据库密码 |
 | `FLYWAY_ENABLED` | `true` | 是否在启动时执行 Flyway 迁移 |
 
-迁移脚本存放于 `backend/app/src/main/resources/db/migration/`（当前已包含 `V1__init_schema.sql`）。协作开发时请遵守以下规则：
+迁移脚本统一存放于 `backend/app/src/main/resources/db/migration/`：
+- `V1__init_schema.sql`：基础 7 张核心业务表（用户、SKU 库存、库存流水、订单、订单明细、支付流水、邮件日志）
+- `V2__add_cart_and_address.sql`：购物车、购物车明细、合并幂等记录、多收货地址簿、商品评价共 5 张表（合计 **12 张 InnoDB 表**）
 
-1. **新增版本而非改动旧文件**：每次变更表结构（建表、加字段、改索引等），必须在上述目录新建递增版本的脚本，命名格式为 `V<版本号>__<英文描述>.sql`（注意版本号后是**双下划线** `__`），例如 `V2__add_user_avatar.sql`。
-2. **严禁修改已执行过的迁移脚本**：如 `V1__init_schema.sql` 已经在线上或共享库执行过，不要再编辑或删除它，否则 Flyway 的 `checksum` 校验会失败并导致后端启动报错。
+协作开发时请遵守以下规则：
+
+1. **新增版本而非改动旧文件**：每次变更表结构（建表、加字段、改索引等），必须在上述目录新建递增版本的脚本，命名格式为 `V<版本号>__<英文描述>.sql`（注意版本号后是**双下划线** `__`），例如 `V3__add_purchase_order.sql`。
+2. **严禁修改已执行过的迁移脚本**：如 `V1`、`V2` 已经在线上或共享库执行过，不要再编辑或删除它，否则 Flyway 的 `checksum` 校验会失败并导致后端启动报错。
 3. **自动部署与自动迁移**：代码推送到 `main` 分支后，服务器会每 2 分钟自动检测变更；若 `backend/` 有改动，会自动编译、重启服务并触发 Flyway 执行新增迁移（启动健康检查失败会自动回滚上一版本 JAR）。
-4. **CI 测试兼容性**：GitHub Actions 环境默认不启动 MySQL；新增单元测试时请使用 Mock（如 `@WebMvcTest`）或独立测试配置关闭 Flyway，避免 CI 失败。
+4. **CI 测试兼容性**：GitHub Actions 环境默认不启动 MySQL 或 Redis；新增单元测试时请使用 Mock（如 `@WebMvcTest`）、H2 内存库或独立测试配置关闭 Flyway 与 Redis（`FLYWAY_ENABLED=false` / `REDIS_ENABLED=false`），避免 CI 失败。
+
+### 2. Redis 非关系型数据库与数据分层
+
+| 环境变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `REDIS_HOST` | `127.0.0.1` | Redis 主机地址 |
+| `REDIS_PORT` | `6379` | Redis 端口 |
+| `REDIS_PASSWORD` | （空） | Redis 访问密码 |
+| `REDIS_DATABASE` | `0` | Redis 逻辑库编号 |
+| `REDIS_TIMEOUT` | `3s` | 连接/读写超时 |
+| `REDIS_ENABLED` | `true` | 是否启用 Redis（关闭时临时凭证退回单进程内存，仅供单测/离线开发） |
+
+统一键命名空间与 TTL 契约定义在 `backend/common` 的 `RedisConstants`（统一前缀 `ecommerce:`）：
+
+| 数据类型 | 存储介质 | Redis Key 前缀 / TTL | 说明 |
+| :--- | :--- | :--- | :--- |
+| 图形验证码 | **Redis** | `ecommerce:auth:captcha:` / `2m` | 一次性 `GETDEL` 核销，不存 Session |
+| 邮箱验证码 / 频控 / 错误计数 | **Redis** | `ecommerce:auth:email-code:*` / `10m`（频控 `60s`） | 最多错 5 次失效，重启不丢失 |
+| 密码重置令牌 / 频控 | **Redis** | `ecommerce:auth:password-reset:*` / `10m`（频控 `60s`） | 一次性 `GETDEL` 核销 |
+| 登录失败计数与账户锁定 | **Redis** | `ecommerce:auth:login-fail:`、`login-lock:` / `15m` | 连续失败 5 次锁定 15 分钟 |
+| 热点商品缓存 / MQ 幂等去重 / 会话（预留） | **Redis** | `ecommerce:goods:detail:`（`5m`）、`mq:dedup:`（`7d`）、`auth:session:`（`30m`） | 供各模块后续接入复用 |
+| 用户、地址、购物车、订单、支付、评价、库存、邮件日志 | **MySQL 8.0** | — | 持久化事务数据，由 Flyway 版本化管理 |
+
+> **迁移说明**：原 `user-service` 中暂存于单进程内存的图形验证码、邮箱验证码、密码重置令牌及登录失败锁定计数，已迁移至 **Redis** 托管（支持多实例共享与重启保留）；原计划在 MySQL `V5` 中新建的「验证码/重置令牌表、消息幂等去重表」亦统一改由 Redis（带 TTL）承担。
 
 ## GitHub Actions
 

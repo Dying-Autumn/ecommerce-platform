@@ -35,12 +35,11 @@ class CustomerMySqlIT extends CustomerFlowTest {
         String version = db.queryForObject("select version()",String.class);
         assertThat(version).startsWith("8.0.");
         assertThat(db.queryForObject("select database()",String.class)).startsWith(System.getenv("CUSTOMER_IT_PREFIX"));
-        String v1 = "filesystem:../app/src/main/resources/db/migration";
-        String v2 = "classpath:customer";
-        var baseline = Flyway.configure().dataSource(source).locations(v1).target("1").load();
+        String migrations = "filesystem:../app/src/main/resources/db/migration";
+        var baseline = Flyway.configure().dataSource(source).locations(migrations).target("1").load();
         assertThat(baseline.migrate().migrationsExecuted).isOne();
         db.update("insert into t_inventory_sku(sku,product_name,unit_price) values('V1','原有商品',1.00)");
-        var upgrade = Flyway.configure().dataSource(source).locations(v1,v2).target("2").load();
+        var upgrade = Flyway.configure().dataSource(source).locations(migrations).target("2").load();
         assertThat(upgrade.migrate().migrationsExecuted).isOne();
         upgrade.validate();
         assertThat(upgrade.migrate().migrationsExecuted).isZero();

@@ -74,8 +74,8 @@ class CustomerFlowTest {
         db.execute("drop all objects");
         String schema=Files.readString(Path.of("../app/src/main/resources/db/migration/V1__init_schema.sql"))
             .replaceAll(" ENGINE=.*?;",";").replaceAll(" COMMENT '[^']*'","");
-        String cart=new ClassPathResource("customer/V2__add_cart_and_address.sql")
-            .getContentAsString(java.nio.charset.StandardCharsets.UTF_8).replaceAll(" ENGINE=.*?;",";");
+        String cart=Files.readString(Path.of("../app/src/main/resources/db/migration/V2__add_cart_and_address.sql"))
+            .replaceAll(" ENGINE=.*?;",";");
         for(String sql:(schema+cart).split(";")) if(!sql.isBlank()) db.execute(sql);
     }
 

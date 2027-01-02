@@ -1,4 +1,4 @@
--- 分工 2 模块草案，供合入共享 Flyway V2。此目录不会自动执行。
+-- 分工 2 模块迁移：购物车、收货地址簿与商品评价（共 5 张表）
 CREATE TABLE t_cart (
     user_id BIGINT PRIMARY KEY,
     version BIGINT NOT NULL DEFAULT 0,

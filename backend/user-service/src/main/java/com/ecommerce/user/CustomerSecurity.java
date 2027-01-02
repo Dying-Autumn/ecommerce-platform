@@ -1,6 +1,7 @@
 package com.ecommerce.user;
 
 import com.ecommerce.common.ApiResponse;
+import com.ecommerce.common.redis.RedisConstants;
 import jakarta.servlet.http.*;
 import java.awt.Color;
 import java.awt.Font;
@@ -13,6 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,7 +32,20 @@ class CustomerSecurity {
     private final Map<Long,Failures> failures=new ConcurrentHashMap<>();
     private final SecureRandom random=new SecureRandom();
     private final Clock clock;
-    CustomerSecurity(ObjectProvider<Clock> clocks) { clock=clocks.getIfUnique(Clock::systemUTC); }
+    private final ObjectProvider<StringRedisTemplate> redisProvider;
+    private final boolean redisEnabled;
+    CustomerSecurity(
+        ObjectProvider<Clock> clocks,
+        ObjectProvider<StringRedisTemplate> redisProvider,
+        @Value("${app.redis.enabled:false}") boolean redisEnabled
+    ) {
+        clock=clocks.getIfUnique(Clock::systemUTC);
+        this.redisProvider=redisProvider;
+        this.redisEnabled=redisEnabled;
+    }
+    private StringRedisTemplate redis() {
+        return redisEnabled ? redisProvider.getIfAvailable() : null;
+    }
     long now() { return clock.millis(); }
 
     @GetMapping("/captcha")
@@ -54,11 +70,23 @@ class CustomerSecurity {
         var png=new ByteArrayOutputStream();
         ImageIO.write(image,"png",png);
         var challenge=new Challenge(UUID.randomUUID().toString(),code.toString(),now()+120_000);
-        req.getSession().setAttribute(KEY,challenge);
+        var r=redis();
+        if(r!=null) {
+            r.opsForValue().set(RedisConstants.captchaKey(challenge.id()),challenge.answer(),RedisConstants.TTL_CAPTCHA);
+        } else {
+            req.getSession().setAttribute(KEY,challenge);
+        }
         return ApiResponse.ok(new Image(challenge.id(),"data:image/png;base64,"+Base64.getEncoder().encodeToString(png.toByteArray())));
     }
 
     void verify(HttpServletRequest req,String id,String code) {
+        var r=redis();
+        if(r!=null) {
+            check(id!=null && !id.isBlank(),"请刷新图形验证码");
+            String answer=r.opsForValue().getAndDelete(RedisConstants.captchaKey(id));
+            check(answer!=null && code!=null && answer.equalsIgnoreCase(code.strip()),"图形验证码错误或已过期");
+            return;
+        }
         HttpSession session=req.getSession(false);
         check(session!=null,"请刷新图形验证码");
         synchronized(org.springframework.web.util.WebUtils.getSessionMutex(session)) {
@@ -69,8 +97,29 @@ class CustomerSecurity {
         }
     }
 
-    // 以数据库账户 ID 合并用户名和邮箱登录。compute 使同一账户的检查和计数原子执行。
+    // 以数据库账户 ID 合并用户名和邮箱登录。启用 Redis 时锁定与计数跨重启/多实例共享。
     void authenticate(long uid,BooleanSupplier matches) {
+        var r=redis();
+        if(r!=null) {
+            String lockKey=RedisConstants.loginLockKey(uid);
+            String failKey=RedisConstants.loginFailKey(uid);
+            if(Boolean.TRUE.equals(r.hasKey(lockKey)))
+                throw new ResponseStatusException(HttpStatus.LOCKED,"连续 5 次登录失败，账户已锁定，请在锁定满 15 分钟后重试");
+            if(matches.getAsBoolean()) {
+                r.delete(failKey);
+                return;
+            }
+            Long count=r.opsForValue().increment(failKey);
+            if(count!=null && count>=RedisConstants.LOGIN_MAX_FAILURES) {
+                r.opsForValue().set(lockKey,"1",RedisConstants.TTL_LOGIN_LOCK);
+                r.delete(failKey);
+                throw new ResponseStatusException(HttpStatus.LOCKED,"连续 5 次登录失败，账户已锁定，请在锁定满 15 分钟后重试");
+            }
+            Long ttl=r.getExpire(failKey);
+            if(ttl==null || ttl<0) r.expire(failKey,RedisConstants.TTL_LOGIN_LOCK);
+            check(false,"用户名或密码不正确");
+            return;
+        }
         Failures result=failures.compute(uid,(key,old)->{
             if(old!=null && old.count()>=5) {
                 if(now()<old.until()) return old;
