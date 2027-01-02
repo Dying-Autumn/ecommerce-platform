@@ -344,11 +344,80 @@ export async function loadLiveCatalog(fallback: Product[]): Promise<{ items: Ass
   }
 }
 
+export interface AssistantStatus {
+  mode: 'llm' | 'local'
+  model: string
+  configured: boolean
+}
+
+export async function fetchAssistantStatus(): Promise<AssistantStatus> {
+  try {
+    const res = await fetch('/api/assistant/status')
+    if (res.ok) {
+      const body = await res.json()
+      const data = body?.data
+      if (data && typeof data.mode === 'string') {
+        return {
+          mode: data.mode === 'llm' ? 'llm' : 'local',
+          model: String(data.model ?? 'deepseek-ai/DeepSeek-V3.2'),
+          configured: Boolean(data.configured),
+        }
+      }
+    }
+  } catch {
+    // 后端未启动时按本地模式处理
+  }
+  return { mode: 'local', model: 'deepseek-ai/DeepSeek-V3.2', configured: false }
+}
+
 /**
- * 统一异步问答入口。优先基于后端 /api/goods 实时商品库智能推荐，
- * 后续接入后端大模型接口时，只需在此处切换为 fetch('/api/assistant/chat', ...)。
+ * 统一异步问答入口。
+ * 优先调用后端 /api/assistant/chat（SiliconFlow deepseek-ai/DeepSeek-V3.2）；
+ * 仅当服务端尚未配置 AI_API_KEY（mode=unconfigured）时平滑退回本地商品库推荐。
  */
-export async function askAssistant(query: string, catalog: AssistantProduct[]): Promise<AssistantReply> {
+export async function askAssistant(
+  query: string,
+  catalog: AssistantProduct[],
+  history: AssistantMessage[] = [],
+): Promise<{ reply: AssistantReply; mode: 'llm' | 'local' }> {
+  try {
+    const compactHistory = history
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: m.text.slice(0, 500) }))
+    const res = await fetch('/api/assistant/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: query, history: compactHistory }),
+    })
+    const body = await res.json().catch(() => null)
+    if (!res.ok) {
+      const errMsg = body?.message || `AI 服务暂时不可用（HTTP ${res.status}）`
+      return { reply: { text: errMsg, recommendations: [] }, mode: 'llm' }
+    }
+    const data = body?.data
+    if (data?.mode === 'llm') {
+      const rows = Array.isArray(data.recommendations) ? data.recommendations : []
+      return {
+        mode: 'llm',
+        reply: {
+          text: String(data.reply ?? ''),
+          recommendations: rows.map((r: Record<string, unknown>) => ({
+            sku: String(r.sku ?? ''),
+            name: String(r.name ?? ''),
+            category: String(r.category ?? ''),
+            price: Number(r.price ?? 0),
+            stock: Number(r.stock ?? 0),
+            salesCount: 0,
+            description: String(r.description ?? ''),
+            image: r.image ? String(r.image) : null,
+            source: 'api' as const,
+          })),
+        },
+      }
+    }
+  } catch {
+    // 后端未启动或网络断开时退回本地模式
+  }
   await new Promise((resolve) => window.setTimeout(resolve, 260))
-  return buildLocalReply(query, catalog)
+  return { reply: buildLocalReply(query, catalog), mode: 'local' }
 }

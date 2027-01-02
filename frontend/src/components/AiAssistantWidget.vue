@@ -7,6 +7,7 @@ import {
   clearAssistantMessages,
   createAssistantMessage,
   createUserMessage,
+  fetchAssistantStatus,
   loadAssistantMessages,
   loadLiveCatalog,
   saveAssistantMessages,
@@ -24,14 +25,21 @@ const isSending = ref(false)
 const draft = ref('')
 const messages = ref<AssistantMessage[]>(loadAssistantMessages())
 const catalogSource = ref<'api' | 'mock'>('mock')
+const aiMode = ref<'llm' | 'local'>('local')
+const aiModel = ref('deepseek-ai/DeepSeek-V3.2')
 const liveCatalog = ref<AssistantProduct[]>([])
 const bodyRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
 
 async function refreshCatalog(): Promise<void> {
-  const result = await loadLiveCatalog(products)
+  const [result, status] = await Promise.all([
+    loadLiveCatalog(products),
+    fetchAssistantStatus(),
+  ])
   liveCatalog.value = result.items
   catalogSource.value = result.source
+  aiMode.value = status.mode
+  aiModel.value = status.model
 }
 
 watch(
@@ -77,7 +85,9 @@ async function sendText(text: string): Promise<void> {
     if (liveCatalog.value.length === 0) {
       await refreshCatalog()
     }
-    const reply = await askAssistant(cleaned, liveCatalog.value)
+    const prior = messages.value.slice(0, -1)
+    const { reply, mode } = await askAssistant(cleaned, liveCatalog.value, prior)
+    aiMode.value = mode
     messages.value.push(createAssistantMessage(reply))
   } finally {
     isSending.value = false
@@ -128,7 +138,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <div>
               <div class="ai-title">AI 导购助手</div>
               <div class="ai-sub">
-                {{ catalogSource === 'api' ? '智能商品推荐 · 已连接实时商品库' : '智能商品推荐 · 演示商品库' }}
+                {{
+                  aiMode === 'llm'
+                    ? `${aiModel.split('/').pop()} · 实时商品库`
+                    : catalogSource === 'api'
+                      ? '本地智能推荐 · 已连接实时商品库'
+                      : '本地智能推荐 · 演示商品库'
+                }}
               </div>
             </div>
           </div>
@@ -162,7 +178,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                       </div>
                       <div class="ai-rec-meta">
                         <span>{{ p.category }}</span>
-                        <span>已售 {{ p.salesCount }}</span>
+                        <span v-if="p.salesCount > 0">已售 {{ p.salesCount }}</span>
                         <span>余 {{ p.stock }}</span>
                       </div>
                       <div class="ai-rec-bottom">

@@ -101,3 +101,17 @@ mysql -h 127.0.0.1 -u ecommerce -p ecommerce_biz_db < backend/app/src/main/resou
 仓库已配置两条独立 CI 工作流（仅在对应目录变更或手动触发时运行）：
 - **Backend CI**（`.github/workflows/backend-ci.yml`）：JDK 17 + `mvn -B verify`
 - **Frontend CI**（`.github/workflows/frontend-ci.yml`）：Node.js + `npm ci` + `npm run type-check` + `npm run build`
+
+## AI 导购助手（SiliconFlow）
+
+右下角 AI 导购助手默认通过后端 `POST /api/assistant/chat` 代理调用 SiliconFlow OpenAI 兼容接口（API Key 仅保存在服务端环境变量，不暴露给前端）：
+
+| 环境变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `AI_API_KEY` | （空） | SiliconFlow API Key；未配置时自动降级为本地商品库推荐 |
+| `AI_BASE_URL` | `https://api.siliconflow.cn/v1` | 接口基础地址 |
+| `AI_MODEL` | `deepseek-ai/DeepSeek-V3.2` | 模型名称 |
+| `AI_ENABLE_THINKING` | `false` | 是否开启思考模式（导购场景默认关闭以加快响应） |
+| `AI_MAX_TOKENS` | `512` | 单次最大输出 Token |
+| `AI_TEMPERATURE` | `0.5` | 生成温度 |
+| `AI_TIMEOUT_SECONDS` | `30` | 请求超时秒数 |
