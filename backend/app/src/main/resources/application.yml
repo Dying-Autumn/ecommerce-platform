@@ -28,10 +28,10 @@ app:
     enabled: ${REDIS_ENABLED:true}
   ai:
     siliconflow:
-      base-url: ${AI_BASE_URL:https://api.siliconflow.cn/v1}
+      base-url: ${AI_BASE_URL:https://qianfan.baidubce.com/v2}
       api-key: ${AI_API_KEY:}
-      model: ${AI_MODEL:deepseek-ai/DeepSeek-V3.2}
+      model: ${AI_MODEL:deepseek-v4.1-flash-1214}
       enable-thinking: ${AI_ENABLE_THINKING:false}
-      max-tokens: ${AI_MAX_TOKENS:512}
+      max-tokens: ${AI_MAX_TOKENS:1024}
       temperature: ${AI_TEMPERATURE:0.5}
       timeout-seconds: ${AI_TIMEOUT_SECONDS:30}

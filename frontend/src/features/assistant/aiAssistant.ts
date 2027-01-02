@@ -364,7 +364,7 @@ export async function fetchAssistantStatus(): Promise<AssistantStatus> {
       if (data && typeof data.mode === 'string') {
         return {
           mode: data.mode === 'llm' ? 'llm' : 'local',
-          model: String(data.model ?? 'deepseek-ai/DeepSeek-V3.2'),
+          model: String(data.model ?? 'deepseek-v4.1-flash-1214'),
           configured: Boolean(data.configured),
         }
       }
@@ -372,7 +372,7 @@ export async function fetchAssistantStatus(): Promise<AssistantStatus> {
   } catch {
     // 后端未启动时按本地模式处理
   }
-  return { mode: 'local', model: 'deepseek-ai/DeepSeek-V3.2', configured: false }
+  return { mode: 'local', model: 'deepseek-v4.1-flash-1214', configured: false }
 }
 
 /**

@@ -90,11 +90,11 @@ public class AssistantController {
             ObjectMapper mapper,
             ObjectProvider<StringRedisTemplate> redisProvider,
             @Value("${app.redis.enabled:false}") boolean redisEnabled,
-            @Value("${app.ai.siliconflow.base-url:https://api.siliconflow.cn/v1}") String baseUrl,
+            @Value("${app.ai.siliconflow.base-url:https://qianfan.baidubce.com/v2}") String baseUrl,
             @Value("${app.ai.siliconflow.api-key:}") String apiKey,
-            @Value("${app.ai.siliconflow.model:deepseek-ai/DeepSeek-V3.2}") String model,
+            @Value("${app.ai.siliconflow.model:deepseek-v4.1-flash-1214}") String model,
             @Value("${app.ai.siliconflow.enable-thinking:false}") boolean enableThinking,
-            @Value("${app.ai.siliconflow.max-tokens:512}") int maxTokens,
+            @Value("${app.ai.siliconflow.max-tokens:1024}") int maxTokens,
             @Value("${app.ai.siliconflow.temperature:0.5}") double temperature,
             @Value("${app.ai.siliconflow.timeout-seconds:30}") int timeoutSeconds
     ) {
@@ -168,10 +168,10 @@ public class AssistantController {
             String replyText = parsed.reply().isBlank() ? "为你找到以下可能感兴趣的商品：" : parsed.reply();
             return ResponseEntity.ok(ApiResponse.ok(new ChatResponse(replyText, recommended, "llm", model)));
         } catch (UpstreamException ex) {
-            log.warn("SiliconFlow API error: status={}", ex.statusCode);
+            log.warn("AI upstream API error: status={}", ex.statusCode);
             String msg = switch (ex.statusCode) {
-                case 401, 403 -> "AI 服务 API Key 无效或无权限，请检查服务器配置";
-                case 402 -> "AI 服务余额不足，请检查 SiliconFlow 账户";
+                case 401, 403 -> "AI 服务鉴权失败或无权限访问该模型，请检查 API Key 与模型名";
+                case 402 -> "AI 服务余额不足，请检查账户余额";
                 case 429 -> "AI 服务调用过于频繁，请稍后再试";
                 default -> "AI 助手暂时开小差了（状态 " + ex.statusCode + "），请稍后重试";
             };
