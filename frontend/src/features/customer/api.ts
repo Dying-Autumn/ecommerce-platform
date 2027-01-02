@@ -31,6 +31,7 @@ export interface Product {
   sales: number
   image?: string | null
   description?: string | null
+  specification?: string | null
 }
 
 export interface Results {
@@ -39,6 +40,7 @@ export interface Results {
   hasMore: boolean
   hasListedAt: boolean
   hasShelf: boolean
+  total?: number
 }
 
 export interface Line { sku: string; quantity: number }

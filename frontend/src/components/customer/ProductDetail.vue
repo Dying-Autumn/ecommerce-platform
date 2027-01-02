@@ -19,6 +19,20 @@ const src = computed(() => {
     return ['http:', 'https:'].includes(url.protocol) ? url.href : ''
   } catch { return '' }
 })
+const specRows = computed(() => {
+  const raw = data.value?.specification?.trim()
+  if (!raw) return []
+  return raw
+    .split(/[；;]+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const m = part.match(/^([^:：]+)[:：]\s*(.+)$/)
+      if (m) return { key: m[1].trim(), value: m[2].trim() }
+      return { key: '规格', value: part }
+    })
+    .filter((row) => row.value !== '')
+})
 async function load(index = 0) {
   loading.value = true
   error.value = ''
@@ -46,9 +60,20 @@ onMounted(() => load())
           <small>{{ data.product.category }}　·　{{ data.product.sku }}</small>
           <h2 class="card-title">{{ data.product.name }}</h2>
           <strong class="product-price">¥{{ data.product.price.toFixed(2) }}</strong>
-          <div>规格　{{ data.specification || '暂未提供' }}</div>
           <div>供应商　{{ data.supplier || '暂未提供' }}</div>
           <p>{{ data.description || '暂无商品描述' }}</p>
+          <div class="spec-section">
+            <h3 class="spec-title">商品参数 / 规格</h3>
+            <table v-if="specRows.length" class="spec-table">
+              <tbody>
+                <tr v-for="(row, idx) in specRows" :key="idx">
+                  <th>{{ row.key }}</th>
+                  <td>{{ row.value }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-else class="small muted">暂未提供参数信息</div>
+          </div>
           <button class="btn btn-primary" :disabled="busy||!data.product.available" @click="$emit('add',data.product)">
             {{ !data.product.onShelf ? '已下架' : data.product.stock ? '加入购物车 · 库存 '+data.product.stock : '已售罄' }}
           </button>
@@ -76,4 +101,10 @@ onMounted(() => load())
 .photo { min-height:220px; background:#f4f6fa; display:grid; place-items:center; color:#68778c }
 img { width:100%; max-height:380px; object-fit:contain }
 p { white-space:pre-wrap; overflow-wrap:anywhere }
+.spec-section { margin-top:4px }
+.spec-title { font-size:13.5px; font-weight:600; margin:0 0 8px; color:var(--text-secondary) }
+.spec-table { width:100%; border-collapse:collapse; font-size:13px; border:1px solid var(--border); border-radius:8px; overflow:hidden }
+.spec-table th, .spec-table td { padding:8px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; word-break:break-word }
+.spec-table tr:last-child th, .spec-table tr:last-child td { border-bottom:none }
+.spec-table th { width:112px; background:var(--surface-subtle); color:var(--text-secondary); font-weight:600; white-space:nowrap }
 </style>

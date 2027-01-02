@@ -175,11 +175,11 @@ public class AssistantController {
                 case 429 -> "AI 服务调用过于频繁，请稍后再试";
                 default -> "AI 助手暂时开小差了（状态 " + ex.statusCode + "），请稍后重试";
             };
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.error(502, msg));
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.error(503, msg));
         } catch (Exception ex) {
             log.warn("SiliconFlow call failed: {}", ex.getClass().getSimpleName());
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(ApiResponse.error(502, "连接 AI 服务超时或异常，请稍后重试"));
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error(503, "连接 AI 服务超时或异常，请稍后重试"));
         }
     }
 

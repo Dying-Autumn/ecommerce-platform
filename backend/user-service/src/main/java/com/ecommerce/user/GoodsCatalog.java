@@ -15,12 +15,12 @@ import static com.ecommerce.user.CustomerErrors.check;
 class GoodsCatalog {
     record Goods(String sku, String name, String category, BigDecimal price, int stock,
                  ProductShelfStatus shelfStatus, String listedAt, long sales,
-                 String image, String description) {
+                 String image, String description, String specification) {
         public boolean isOnShelf() { return shelfStatus == ProductShelfStatus.ON_SHELF; }
         public boolean isAvailable() { return stock > 0 && isOnShelf(); }
     }
-    record Page(List<Goods> items, List<String> categories, boolean hasMore, boolean hasShelf, boolean hasListedAt) {}
-    record Columns(boolean shelf, boolean listed, boolean image, boolean description) {}
+    record Page(List<Goods> items, List<String> categories, boolean hasMore, boolean hasShelf, boolean hasListedAt, long total) {}
+    record Columns(boolean shelf, boolean listed, boolean image, boolean description, boolean spec) {}
 
     private final JdbcTemplate db;
     GoodsCatalog(JdbcTemplate db) { this.db = db; }
@@ -35,7 +35,8 @@ class GoodsCatalog {
                 cols.contains("shelf_status"),
                 cols.contains("listed_at"),
                 cols.contains("image_url"),
-                cols.contains("description")
+                cols.contains("description"),
+                cols.contains("specification")
             );
         });
     }
@@ -50,7 +51,8 @@ class GoodsCatalog {
                           (:paidStatuses)),0)
                 """ : "0") + " as sold,"
             + (c.image ? "g.image_url" : "null") + " as image,"
-            + (c.description ? "g.description" : "null") + " as descr from t_inventory_sku g where 1=1 "
+            + (c.description ? "g.description" : "null") + " as descr,"
+            + (c.spec ? "g.specification" : "null") + " as spec from t_inventory_sku g where 1=1 "
             + (c.shelf ? "and g.shelf_status <> :draft " : "");
     }
 
@@ -64,7 +66,7 @@ class GoodsCatalog {
         return new NamedParameterJdbcTemplate(db).query(sql, params, (rs,n) -> new Goods(
             rs.getString(1),rs.getString(2),rs.getString(3),rs.getBigDecimal(4),
             rs.getInt(5),ProductShelfStatus.valueOf(rs.getString(6)),rs.getString(7),rs.getLong(8),
-            rs.getString(9),rs.getString(10)));
+            rs.getString(9),rs.getString(10),rs.getString(11)));
     }
 
     Map<String,Goods> bySku(Collection<String> keys) {
@@ -119,16 +121,22 @@ class GoodsCatalog {
                 org.springframework.http.HttpStatus.BAD_REQUEST,"排序方式不正确");
         };
         var args = new HashMap<String,Object>();
-        String sql = projection(c,true);
+        String where = " where 1=1 " + (c.shelf ? "and g.shelf_status <> :draft " : "");
         if (!keyword.isBlank()) {
-            sql += c.description
+            where += c.description
                 ? " and (locate(:kw,g.product_name)>0 or locate(:kw,g.sku)>0 or locate(:kw,coalesce(g.description,''))>0)"
                 : " and (locate(:kw,g.product_name)>0 or locate(:kw,g.sku)>0)";
             args.put("kw",keyword.trim());
         }
-        if (!category.isBlank()) { sql+=" and g.category=:category"; args.put("category",category); }
-        if (minPrice!=null) { sql+=" and g.unit_price>=:lo"; args.put("lo",minPrice); }
-        if (maxPrice!=null) { sql+=" and g.unit_price<=:hi"; args.put("hi",maxPrice); }
+        if (!category.isBlank()) { where+=" and g.category=:category"; args.put("category",category); }
+        if (minPrice!=null) { where+=" and g.unit_price>=:lo"; args.put("lo",minPrice); }
+        if (maxPrice!=null) { where+=" and g.unit_price<=:hi"; args.put("hi",maxPrice); }
+        var countParams = new HashMap<>(args);
+        countParams.put("draft", ProductShelfStatus.DRAFT.name());
+        Long totalObj = new NamedParameterJdbcTemplate(db)
+            .queryForObject("select count(*) from t_inventory_sku g" + where, countParams, Long.class);
+        long total = totalObj == null ? 0L : totalObj;
+        String sql = projection(c,true) + where.replaceFirst("^ where 1=1 ", " ");
         args.put("limit",size+1);
         args.put("offset",page*size);
         var rows=query(sql+" order by "+order+" limit :limit offset :offset",args);
@@ -136,6 +144,6 @@ class GoodsCatalog {
             ? db.queryForList("select distinct category from t_inventory_sku where shelf_status <> ? order by category",
                 String.class,ProductShelfStatus.DRAFT.name())
             : db.queryForList("select distinct category from t_inventory_sku order by category",String.class);
-        return ApiResponse.ok(new Page(rows.subList(0,Math.min(rows.size(),size)),categories,rows.size()>size,c.shelf,c.listed));
+        return ApiResponse.ok(new Page(rows.subList(0,Math.min(rows.size(),size)),categories,rows.size()>size,c.shelf,c.listed,total));
     }
 }
