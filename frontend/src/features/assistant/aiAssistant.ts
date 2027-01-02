@@ -32,10 +32,10 @@ export interface AssistantReply {
 const STORAGE_KEY = 'ecommerce.ai_assistant.messages.v1'
 
 export const QUICK_PROMPTS = [
-  '推荐热销商品',
+  '推荐热销数码手机',
   '100元以内好物',
+  '笔记本/平板推荐',
   '居家餐厨推荐',
-  '低库存紧俏品',
 ]
 
 function timeLabel(): string {
@@ -108,6 +108,16 @@ export function createAssistantMessage(reply: AssistantReply): AssistantMessage 
 
 const SCENARIO_KEYWORDS: { terms: string[]; match: (p: AssistantProduct) => boolean; label: string }[] = [
   {
+    terms: ['手机', '数码', '5g', '苹果', 'iphone', '华为', 'huawei', 'mate', 'p20', '小米', 'redmi', '红米', 'oppo', 'reno'],
+    match: (p) => p.category === '手机数码' || /手机|iphone|huawei|mate|小米|redmi|oppo|p20/i.test(`${p.name} ${p.description}`),
+    label: '手机数码',
+  },
+  {
+    terms: ['平板', 'ipad', '笔记本', '电脑', '办公', '写代码', '编程', '开发', '固态', 'ssd', '硬盘', '电视', '家电', '热水器'],
+    match: (p) => ['平板电脑', '笔记本电脑', '电脑配件', '智能电视', '家用电器'].includes(p.category) || /ipad|book|ssd|硬盘|电视|热水器|笔记本|开发/i.test(`${p.name} ${p.description}`),
+    label: '数码电脑/家电',
+  },
+  {
     terms: ['居家', '卧室', '床上', '四件套', '被子', '羊毛', '保暖', '睡觉'],
     match: (p) => p.category === '居家' || /四件套|羊毛|被|居家/.test(`${p.name} ${p.description}`),
     label: '居家生活',
@@ -138,19 +148,14 @@ const SCENARIO_KEYWORDS: { terms: string[]; match: (p: AssistantProduct) => bool
     label: '服饰穿着',
   },
   {
-    terms: ['文具', '杂货', '笔', '钢笔', '中性笔', '办公', '写字', '学习'],
-    match: (p) => p.category === '杂货' || /笔|办公|开发|键盘|显示器|扩展坞|架构|软件/.test(`${p.name} ${p.description}`),
-    label: '文具/办公',
+    terms: ['文具', '杂货', '笔', '钢笔', '中性笔', '写字', '学习'],
+    match: (p) => p.category === '杂货' || /笔|架构|软件/.test(`${p.name} ${p.description}`),
+    label: '文具杂货',
   },
   {
     terms: ['配件', '行李箱', '登机箱', '旅行', '出差', '箱子', '背包', '双肩包'],
     match: (p) => p.category === '配件' || p.category === '志趣' || /箱|包|护腕/.test(`${p.name} ${p.description}`),
     label: '出行配件/志趣',
-  },
-  {
-    terms: ['写代码', '编程', '开发', '研发', '程序员', '电脑', '笔记本', '显示器', '键盘'],
-    match: (p) => /开发|键盘|显示器|扩展坞|架构|软件|钢笔/.test(`${p.name} ${p.description} ${p.category}`),
-    label: '开发办公',
   },
 ]
 

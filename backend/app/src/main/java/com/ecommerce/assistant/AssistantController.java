@@ -57,7 +57,8 @@ public class AssistantController {
             BigDecimal price,
             int stock,
             String image,
-            String description
+            String description,
+            String specification
     ) {}
 
     public record ChatResponse(
@@ -227,10 +228,12 @@ public class AssistantController {
         boolean hasShelf = cols != null && cols.contains("shelf_status");
         boolean hasImage = cols != null && cols.contains("image_url");
         boolean hasDesc = cols != null && cols.contains("description");
+        boolean hasSpec = cols != null && cols.contains("specification");
 
         String sql = "select sku, product_name, category, unit_price, available_stock, "
                 + (hasImage ? "image_url" : "null") + ", "
-                + (hasDesc ? "description" : "null")
+                + (hasDesc ? "description" : "null") + ", "
+                + (hasSpec ? "specification" : "null")
                 + " from t_inventory_sku"
                 + (hasShelf ? " where shelf_status = '" + ProductShelfStatus.ON_SHELF.name() + "'" : "")
                 + " order by (available_stock > 0) desc, sku limit " + MAX_CATALOG_ITEMS;
@@ -242,7 +245,8 @@ public class AssistantController {
                 rs.getBigDecimal(4),
                 rs.getInt(5),
                 rs.getString(6),
-                rs.getString(7)
+                rs.getString(7),
+                rs.getString(8)
         ));
     }
 
@@ -318,6 +322,9 @@ public class AssistantController {
                     .append(p.name()).append(" | ¥")
                     .append(p.price()).append(" | 库存:")
                     .append(p.stock());
+            if (p.specification() != null && !p.specification().isBlank()) {
+                sb.append(" | 参数:").append(p.specification());
+            }
             if (p.description() != null && !p.description().isBlank()) {
                 sb.append(" | ").append(p.description());
             }

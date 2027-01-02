@@ -60,7 +60,7 @@ npm run build
 - `V2__add_cart_and_address.sql`：购物车、购物车明细、合并幂等记录、多收货地址簿、商品评价共 5 张表（合计 **12 张 InnoDB 表**）
 - `V3__enhance_goods_catalog.sql`：为 `t_inventory_sku` 扩展 `shelf_status`、`listed_at`、`image_url`、`specification`、`description`、`supplier_name` 展示与上下架字段
 
-样例商品数据（24 条中文商品，来源于开源 `linlinjava/litemall`，图片已本地化至 `frontend/public/product-images/`）：
+样例商品数据（39 条中文商品：24 条居家/日用来自 `linlinjava/litemall` + 15 条数码/家电来自 `macrozheng/mall`，图片均已本地化至 `frontend/public/product-images/`）：
 ```bash
 mysql -h 127.0.0.1 -u ecommerce -p ecommerce_biz_db < backend/app/src/main/resources/db/seed/seed_chinese_products.sql
 ```
